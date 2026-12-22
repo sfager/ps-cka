@@ -10,7 +10,7 @@ Content-only subproject for a CKA (Certified Kubernetes Administrator) certifica
 
 ## Scope Boundary
 
-This subproject is **practice-focused** -- scenarios, labs-on-paper, study plans. The actual runnable lab environment (KIND console app, Hyper-V Vagrant lab) lives in [`../src/cka-lab/`](../src/cka-lab/). Do not duplicate lab-runner tooling here.
+This subproject is **practice-focused** -- scenarios, labs-on-paper, study plans. The actual runnable lab environment (KIND console app, VirtualBox Vagrant lab) lives in [`../src/cka-lab/`](../src/cka-lab/). Do not duplicate lab-runner tooling here.
 
 ## Architecture
 

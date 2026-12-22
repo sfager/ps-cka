@@ -19,8 +19,8 @@ ok(){ echo "  OK    $*"; }; no(){ echo "  FAIL  $*"; FAIL=1; }
 [ "$(kubectl get pods -n default --no-headers 2>/dev/null | wc -l)" -eq 0 ] && ok "default is clean" || no "default has leftovers"
 [ "$(kubectl get pods -n globo-dev  --no-headers 2>/dev/null | wc -l)" -eq 2 ] && ok "globo-dev  2 pods" || no "globo-dev down"
 [ "$(kubectl get pods -n globo-prod --no-headers 2>/dev/null | wc -l)" -eq 3 ] && ok "globo-prod 3 pods" || no "globo-prod down"
-curl -sf --max-time 5 http://192.168.50.10:30080/healthz >/dev/null && ok "dev  :30080 serving" || no "dev not serving"
-curl -sf --max-time 5 http://192.168.50.10:30081/healthz >/dev/null && ok "prod :30081 serving" || no "prod not serving"
+curl -sf --max-time 5 http://192.168.56.10:30080/healthz >/dev/null && ok "dev  :30080 serving" || no "dev not serving"
+curl -sf --max-time 5 http://192.168.56.10:30081/healthz >/dev/null && ok "prod :30081 serving" || no "prod not serving"
 
 echo
 [ $FAIL -eq 0 ] && echo "READY -- roll." || echo "NOT READY -- fix: cd ~/globo && kubectl apply -k overlays/dev && kubectl apply -k overlays/prod"

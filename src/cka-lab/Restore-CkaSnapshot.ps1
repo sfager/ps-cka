@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Rewind the whole CKA lab (control1, worker1, worker2) to a named Hyper-V checkpoint.
+    Rewind the whole CKA lab (control1, worker1, worker2) to a named VirtualBox snapshot.
 
 .DESCRIPTION
     Restores all three lab VMs to the SAME named checkpoint and then starts them, so the
@@ -30,13 +30,11 @@
 
 .NOTES
     Author: Tim Warner | CKA lab (control1, worker1, worker2)
-    Run as: Administrator PowerShell 7+, from C:\github\ps-cka\src\cka-lab
+    Run as: PowerShell 7+, from C:\github\ps-cka\src\cka-lab
     Pairs with: Save-CkaSnapshot.ps1 (create), Get-CkaLabStatus.ps1 (inspect)
 #>
 
 #Requires -Version 7.0
-#Requires -RunAsAdministrator
-
 [CmdletBinding(SupportsShouldProcess, ConfirmImpact = 'High')]
 param(
     [Parameter(Position = 0)]
@@ -57,12 +55,14 @@ Write-Step "Restoring all CKA VMs to checkpoint '$SnapshotName'"
 Write-Info 'Pre-flight: verifying every VM has the checkpoint...'
 $missing = @()
 foreach ($vm in $VMs) {
-    if (-not (Get-VM -Name $vm -ErrorAction SilentlyContinue)) {
+    $status = (& vagrant status $vm 2>&1 | Out-String)
+    if ($LASTEXITCODE -ne 0 -or $status -match 'not created') {
         Write-ErrorMsg "  $vm -- VM not found"
         $missing += "$vm (VM not found)"
         continue
     }
-    if (Get-VMCheckpoint -VMName $vm -Name $SnapshotName -ErrorAction SilentlyContinue) {
+    $snapshots = (& vagrant snapshot list 2>&1 | Out-String)
+    if ($LASTEXITCODE -eq 0 -and $snapshots -match "(?m)^$([regex]::Escape($SnapshotName))$") {
         Write-Success "  $vm has '$SnapshotName'"
     }
     else {
@@ -78,19 +78,12 @@ if ($missing.Count -gt 0) {
     exit 1
 }
 
-# --- All checks passed -- restore each VM ------------------------------------
+# --- All checks passed -- restore the multi-machine environment ---------------
 $failed = @()
-foreach ($vm in $VMs) {
-    if ($PSCmdlet.ShouldProcess($vm, "Restore checkpoint '$SnapshotName'")) {
-        Write-Info "Restoring $vm..."
-        try {
-            Restore-VMCheckpoint -VMName $vm -Name $SnapshotName -Confirm:$false -ErrorAction Stop
-            Write-Success "  $vm restored"
-        }
-        catch {
-            Write-ErrorMsg "  $vm FAILED: $($_.Exception.Message)"
-            $failed += $vm
-        }
+if ($PSCmdlet.ShouldProcess('control1, worker1, worker2', "Restore snapshot '$SnapshotName'")) {
+    & vagrant snapshot restore $SnapshotName
+    if ($LASTEXITCODE -ne 0) {
+        $failed += 'snapshot restore'
     }
 }
 
@@ -103,8 +96,9 @@ if ($failed.Count -gt 0) {
 foreach ($vm in $VMs) {
     if ($PSCmdlet.ShouldProcess($vm, 'Start VM')) {
         try {
-            Start-VM -Name $vm -ErrorAction Stop
-            $state = (Get-VM -Name $vm -ErrorAction SilentlyContinue).State
+            & vagrant up $vm --no-provision
+            if ($LASTEXITCODE -ne 0) { throw "vagrant up failed with exit code $LASTEXITCODE" }
+            $state = (& vagrant status $vm 2>&1 | Out-String)
             Write-Success "  $vm started (state: $state)"
         }
         catch {

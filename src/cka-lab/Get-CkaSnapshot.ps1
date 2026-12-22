@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Read-only inventory of Hyper-V checkpoints across the CKA lab
+    Read-only inventory of VirtualBox snapshots across the CKA lab
     (control1, worker1, worker2) -- what you have and when it was created.
 
 .DESCRIPTION
@@ -33,13 +33,12 @@
 
 .NOTES
     Author: Tim Warner | CKA lab (control1, worker1, worker2)
-    Run as: Administrator PowerShell 7+, from C:\github\ps-cka\src\cka-lab
+    Run as: PowerShell 7+, from C:\github\ps-cka\src\cka-lab
     Pairs with: Save-CkaSnapshot.ps1 (create), Restore-CkaSnapshot.ps1 (rewind),
                 Remove-CkaSnapshot.ps1 (clean up)
 #>
 
 #Requires -Version 7.0
-#Requires -RunAsAdministrator
 
 [CmdletBinding()]
 param(
@@ -60,7 +59,8 @@ $VMs = Get-CkaLabVMs
 Write-Info 'Pre-flight: verifying all lab VMs exist...'
 $missing = @()
 foreach ($vm in $VMs) {
-    if (Get-VM -Name $vm -ErrorAction SilentlyContinue) {
+    $status = (& vagrant status $vm 2>&1 | Out-String)
+    if ($LASTEXITCODE -eq 0 -and $status -notmatch 'not created') {
         Write-Success "  $vm found"
     }
     else {
@@ -76,10 +76,18 @@ if ($missing.Count -gt 0) {
 }
 
 # --- Gather every checkpoint across all VMs, optionally filtered by -Name -----
-$all = foreach ($vm in $VMs) {
-    $checkpoints = Get-VMCheckpoint -VMName $vm -ErrorAction SilentlyContinue
-    if ($Name) { $checkpoints = $checkpoints | Where-Object { $_.Name -eq $Name } }
-    $checkpoints | Select-Object @{ N = 'VM'; E = { $vm } }, Name, CreationTime
+$lines = (& vagrant snapshot list 2>&1 | Out-String).Split("`n")
+$all = foreach ($line in $lines) {
+    $snapshotName = $null
+    if ($line -match 'Name:\s*(.+?)\s*(?:\(UUID:|$)') {
+        $snapshotName = $Matches[1].Trim()
+    }
+    elseif ($line.Trim() -and $line.Trim() -notmatch '^(==>|Snapshot|No snapshots|Name)' ) {
+        $snapshotName = $line.Trim()
+    }
+    if ($snapshotName -and (-not $Name -or $snapshotName -eq $Name)) {
+        [pscustomobject]@{ VM = 'environment'; Name = $snapshotName }
+    }
 }
 
 if (-not $all) {
@@ -95,24 +103,16 @@ if (-not $all) {
 
 # Group by name -- the unit you reason about when deciding what to restore
 # or prune -- newest checkpoint first so the current re-record point is on top.
-$groups = $all | Group-Object Name | Sort-Object { ($_.Group | Measure-Object CreationTime -Maximum).Maximum } -Descending
+$groups = $all | Group-Object Name | Sort-Object Name
 
 Write-Step "Checkpoint inventory across $($VMs.Count) VMs ($($all.Count) total, $($groups.Count) distinct name(s))"
 foreach ($g in $groups) {
-    $oldest = ($g.Group | Measure-Object CreationTime -Minimum).Minimum
-    $newest = ($g.Group | Measure-Object CreationTime -Maximum).Maximum
-    $span = if ($oldest -eq $newest) { $newest.ToString('yyyy-MM-dd HH:mm') }
-            else { "$($oldest.ToString('yyyy-MM-dd HH:mm')) .. $($newest.ToString('yyyy-MM-dd HH:mm'))" }
-
     # A name present on fewer than every VM, or more than once per VM, is a smell
     # worth surfacing -- partial or duplicated checkpoints are cleanup candidates.
-    $perVm = ($g.Group | Group-Object VM | Measure-Object).Count
     $note = ''
-    if ($g.Count -gt $VMs.Count) { $note = "  (duplicated -- $($g.Count) copies across $perVm VM[s])" }
-    elseif ($perVm -lt $VMs.Count) { $note = "  (partial -- only on $perVm of $($VMs.Count) VMs)" }
 
-    if ($note) { Write-Warn "  $($g.Name)  x$($g.Count)  $span$note" }
-    else { Write-Success "  $($g.Name)  x$($g.Count)  $span" }
+    if ($note) { Write-Warn "  $($g.Name)  x$($g.Count)$note" }
+    else { Write-Success "  $($g.Name)  x$($g.Count)" }
 }
 
 Write-Host ''

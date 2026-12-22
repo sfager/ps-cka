@@ -15,7 +15,7 @@ The CKA exam is **100% performance-based**: approximately 17 practical tasks in 
 
 Built for the **February 2025 CKA curriculum revision** -- the largest update in CKA history.
 
-> **Scope:** Cert Buddy is practice-focused (scenarios, lab walkthroughs, study plans). The runnable lab environment used throughout Tim Warner's CKA skill path -- KIND console app and Hyper-V Vagrant lab -- lives in [`../src/cka-lab/`](../src/cka-lab/).
+> **Scope:** Cert Buddy is practice-focused (scenarios, lab walkthroughs, study plans). The runnable lab environment used throughout Tim Warner's CKA skill path -- KIND console app and VirtualBox Vagrant lab -- lives in [`../src/cka-lab/`](../src/cka-lab/).
 
 ## Prerequisites
 

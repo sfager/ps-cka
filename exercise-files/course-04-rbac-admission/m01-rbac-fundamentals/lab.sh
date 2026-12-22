@@ -9,9 +9,9 @@
 #
 # Everything is idempotent. Run any subcommand any number of times.
 #
-# Substrate: Hyper-V Vagrant cluster (control1 + worker1 + worker2),
+# Substrate: VirtualBox Vagrant cluster (control1 + worker1 + worker2),
 #            Ubuntu 22.04, Kubernetes v1.35, containerd, Calico.
-#            ssh vagrant@192.168.50.10   (password: vagrant)
+#            ssh vagrant@192.168.56.10   (password: vagrant)
 #
 # EXIT CONTRACT for `verify`: 0 means every expected ALLOW succeeded AND
 # every expected DENY came back specifically 403 Forbidden. Both halves

@@ -25,7 +25,7 @@
 TWO COMMANDS, START TO RECORD
 ----------------------------------------------------------------
 
-  1) Administrator PowerShell 7 on Windows:
+  1) PowerShell 7 on Windows:
 
        cd C:\github\ps-cka\src\cka-lab
        .\Initialize-C04M01Lab.ps1
@@ -81,7 +81,7 @@ EVERY COMMAND THAT EXISTS. THERE ARE NINE
 THE LAB, IN FIVE FACTS
 ----------------------------------------------------------------
 
-  control1 / worker1 / worker2   192.168.50.10 / .11 / .12
+  control1 / worker1 / worker2   192.168.56.10 / .11 / .12
   Ubuntu 22.04, Kubernetes v1.35, containerd
   CNI: CALICO via the Tigera operator, pinned v3.29.1
   Pod CIDR: 192.168.0.0/16   Service CIDR: 10.96.0.0/12

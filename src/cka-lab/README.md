@@ -1,9 +1,9 @@
-# CKA Lab -- Hyper-V + Vagrant
+# CKA Lab -- VirtualBox + Vagrant
 
 > *The CKA exam doesn't care how you got here. It only cares whether `kubeadm init`
 > is muscle memory and whether you can debug a crashlooping pod before the timer beeps.*
 
-Three Ubuntu 22.04 VMs on Hyper-V (**control1**, **worker1**, **worker2**), real
+Three Ubuntu 22.04 VMs on VirtualBox (**control1**, **worker1**, **worker2**), real
 systemd, real kubeadm, real containerd. No Docker-in-Docker shortcuts -- this is
 the exam-shaped lab.
 
@@ -12,9 +12,8 @@ the exam-shaped lab.
 ## Quickstart
 
 ```powershell
-# Admin PowerShell (Hyper-V cmdlets require elevation, every time)
 cd src/cka-lab
-./Start-CkaLab.ps1                  # boots all 3 VMs (or: vagrant up --provider=hyperv on first run)
+./Start-CkaLab.ps1                  # boots all 3 VMs (or: vagrant up --provider=virtualbox on first run)
 ./Test-CkaLabReady.ps1              # confirms all 9 categories pass on every node
 ./Save-CkaSnapshot.ps1              # save the "pre-cluster" baseline
 vagrant ssh control1                # your canvas -- kubeadm init is on you
@@ -22,7 +21,7 @@ vagrant ssh control1                # your canvas -- kubeadm init is on you
 ./Stop-CkaLab.ps1                   # graceful shutdown of all 3 VMs
 ```
 
-Deep dive and the practice loop: **[TUTORIAL-HYPERV.md](TUTORIAL-HYPERV.md)**
+Deep dive and the practice loop: **[TUTORIAL-VIRTUALBOX.md](TUTORIAL-VIRTUALBOX.md)**
 
 Recording a module? See **[RECORDING-WORKFLOW.md](RECORDING-WORKFLOW.md)** for the
 per-module snapshot/restore loop and the on-rails upgrade/Helm demos.
@@ -35,19 +34,17 @@ per-module snapshot/restore loop and the on-rails upgrade/Helm demos.
 |------|-------------|
 | `README.md` | This page -- the landing pad |
 | `CLAUDE.md` | Architecture/code-level guidance for editors and AI agents |
-| `TUTORIAL-HYPERV.md` | Hands-on VM walkthrough + practice loop |
+| `TUTORIAL-VIRTUALBOX.md` | Hands-on VM walkthrough + practice loop |
 | `RECORDING-WORKFLOW.md` | Per-module snapshot/restore loop for recording sessions |
 | `Vagrantfile` | 3 headless Ubuntu 22.04 VMs (control1, worker1, worker2), all prereqs installed, pinned to Kubernetes `1.35.0-1.1`. Stops *before* `kubeadm init`. |
-| `create-nat-switch.ps1` | Builds the `CKA-NAT` switch on `192.168.50.0/24`. Exact-match adapter lookup, /24 collision preflight. |
 | `bootstrap_cp.sh` | kubeadm init on control1 (`set -euo pipefail`, Calico pinned `v3.29.1` via the Tigera operator, pod CIDR `192.168.0.0/16`, CNI-swap comments). |
-| `Repair-CkaNatSwitch.ps1` | Rebuilds the `vEthernet (CKA-NAT)` adapter when Hyper-V drops it -- the usual cause of VMs booting unreachable. |
 | `join_worker.sh` | Self-sufficient -- SSHes to control1, fetches a fresh kubeadm token, runs the join locally. |
 | `join_worker.sh.template` | Placeholder form (`<TOKEN>` / `<HASH>`) kept for reference; no real token is ever committed. |
 | `Start-CkaLab.ps1` / `Stop-CkaLab.ps1` | Boot / graceful shutdown for all VMs. |
-| `Get-CkaLabStatus.ps1` | Read-only Hyper-V state probe -- reports per-VM Running/Off/Saved/Missing plus IP reachability, offers `Stop-CkaLab.ps1` if anything is Running. CI-safe with `-Quiet`. |
+| `Get-CkaLabStatus.ps1` | Read-only VirtualBox state probe -- reports per-VM Running/Off/Saved/Missing plus IP reachability, offers `Stop-CkaLab.ps1` if anything is Running. CI-safe with `-Quiet`. |
 | `Get-CkaConnectionInfo.ps1` | Live UP/DOWN table + SSH cheat sheet. |
 | `Test-CkaLabReady.ps1` | 9-category health check across all 3 VMs. Pipes `lib/validate-node.sh` over stdin so `$LASTEXITCODE` reflects the inner bash exit. |
-| `Save-CkaSnapshot.ps1` / `Restore-CkaSnapshot.ps1` | Atomic, all-or-nothing Hyper-V checkpoints. Preflight every VM and every checkpoint before writing anything. |
+| `Save-CkaSnapshot.ps1` / `Restore-CkaSnapshot.ps1` | VirtualBox snapshots across all three VMs. Preflight every VM and snapshot before writing anything. |
 | `Get-CkaSnapshot.ps1` | Read-only checkpoint inventory across all three VMs -- what save points exist and when they were taken. |
 | `Remove-CkaSnapshot.ps1` | Inventory (default) then prune checkpoint cruft -- keeps the VMs and your save points. |
 | `Build-M02UpgradeLab.ps1` | Rebuild the 3 VMs clean at v1.34 and auto-snapshot for the Module 2 upgrade demo. |
@@ -71,24 +68,24 @@ per-module snapshot/restore loop and the on-rails upgrade/Helm demos.
 
 ## Prerequisites
 
-- **Windows 11 Pro / Enterprise** (Hyper-V is gated out of Home)
-- **Hyper-V** feature enabled (reboot required)
+- **Windows, macOS, or Linux** host
+- **Oracle VirtualBox 7.x**
 - **[Vagrant](https://developer.hashicorp.com/vagrant/install)** 2.4.x+
-- **Admin PowerShell 7+** -- Hyper-V cmdlets require elevation, every time, no exceptions
+- **PowerShell 7+** for the control scripts
 - ~6 GB free RAM for the 3 VMs
 
-One-shot install (run the first two lines elevated; reboot after Hyper-V):
+Install VirtualBox and Vagrant for your platform. On Windows:
 
 ```powershell
-Enable-WindowsOptionalFeature -Online -FeatureName Microsoft-Hyper-V -All
 winget install --id Microsoft.PowerShell --source winget
+winget install --id Oracle.VirtualBox --source winget
 winget install --id Hashicorp.Vagrant    --source winget
 ```
 
 Verify:
 
 ```powershell
-Get-WindowsOptionalFeature -Online -FeatureName Microsoft-Hyper-V | Select FeatureName,State
+VBoxManage --version
 vagrant --version; $PSVersionTable.PSVersion
 ```
 
@@ -110,18 +107,18 @@ vagrant --version; $PSVersionTable.PSVersion
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| `vagrant up` fails with a Hyper-V error | Not running as admin | Open a PowerShell session **as Administrator** -- no workaround exists |
+| `vagrant up` fails with a VirtualBox error | VirtualBox/Vagrant issue | Open a normal PowerShell or terminal and review the VBoxManage/Vagrant error |
 | `kubelet` crashloops right after VM boot | Normal -- it's waiting for cluster config until `kubeadm init` runs | Ignore it. It settles after init. |
 | `Restore-CkaSnapshot.ps1` says "nothing restored" | Atomic preflight -- one VM or checkpoint is missing | Check the per-VM summary; create missing checkpoints before retrying |
 | `Test-CkaLabReady.ps1` exits 0 but a node actually failed | You're on an old version | Current version pipes validator over stdin; `$LASTEXITCODE` now reflects inner bash exit |
 
-More troubleshooting in **[TUTORIAL-HYPERV.md](TUTORIAL-HYPERV.md)**.
+More troubleshooting in **[TUTORIAL-VIRTUALBOX.md](TUTORIAL-VIRTUALBOX.md)**.
 
 ---
 
 ## Deeper Reading
 
-- **[TUTORIAL-HYPERV.md](TUTORIAL-HYPERV.md)** -- step-by-step Hyper-V walkthrough, snapshot strategy, the practice loop
+- **[TUTORIAL-VIRTUALBOX.md](TUTORIAL-VIRTUALBOX.md)** -- step-by-step VirtualBox walkthrough, snapshot strategy, the practice loop
 - **[RECORDING-WORKFLOW.md](RECORDING-WORKFLOW.md)** -- per-module recording loop, on-rails upgrade/Helm demos
 - **[CLAUDE.md](CLAUDE.md)** -- architecture and code-level guidance (read this before editing any script)
 - **[docs/](docs/)** -- architecture diagrams (open the `.html` files in a browser)

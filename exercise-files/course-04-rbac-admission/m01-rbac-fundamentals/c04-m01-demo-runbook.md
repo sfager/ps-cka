@@ -2,7 +2,7 @@
 
 **Target runtime:** ~9:40 on camera at 165 wpm (~10:10 at 155), four demos
 **Environment:** Admin pwsh 7 → `vagrant ssh control1` → `cd ~/m01`
-**Lab:** Hyper-V + Vagrant, three-node kubeadm cluster (control1/worker1/worker2 on `192.168.50.10/.11/.12`), Ubuntu 22.04, Kubernetes v1.35, containerd, **Calico** via the Tigera operator (pod CIDR `192.168.0.0/16`) — the course standard since C02 M03
+**Lab:** VirtualBox + Vagrant, three-node kubeadm cluster (control1/worker1/worker2 on `192.168.56.10/.11/.12`), Ubuntu 22.04, Kubernetes v1.35, containerd, **Calico** via the Tigera operator (pod CIDR `192.168.0.0/16`) — the course standard since C02 M03
 **One script on the node:** `./lab.sh [reset|mint|verify]` — no arg means reset + verify
 **One script on the host:** `src/cka-lab/Initialize-C04M01Lab.ps1` — boot, health-check, stage, gate, reset, checkpoint
 **Cleanup between takes:** `./lab.sh reset` — 8 seconds, no VM restore
@@ -46,7 +46,7 @@ Two scripts, nine invocations, and that is everything. Nothing else to remember.
 | **Between takes** | node | `./lab.sh reset` | Frame zero in ~8 sec. Prints `READY FOR TAKE`. Refuses to go green if it can't reach the API server. |
 | **On camera, Demo 1** | node | `./lab.sh mint` | Key → CSR → `certificate approve` → signed cert → kubeconfig context. Idempotent. |
 | Broke the control plane | host | `.\Restore-CkaSnapshot.ps1 c04-m01-rbac-ready` then `.\Initialize-C04M01Lab.ps1` | Rewinds all 3 VMs, ~60-90 sec |
-| Absolute zero | host | `vagrant destroy -f` → `vagrant up --provider=hyperv` → `.\Initialize-C04M01Lab.ps1 -Bootstrap` | ~15-20 min. Only when a restore can't recover. |
+| Absolute zero | host | `vagrant destroy -f` → `vagrant up --provider=virtualbox` → `.\Initialize-C04M01Lab.ps1 -Bootstrap` | ~15-20 min. Only when a restore can't recover. |
 
 **The 90% path is two lines.** `.\Initialize-C04M01Lab.ps1` on the host, then `cd ~/m01 && ./lab.sh` on the node. Everything else is an exception.
 
@@ -56,7 +56,7 @@ Two scripts, nine invocations, and that is everything. Nothing else to remember.
 
 ## Pre-flight
 
-### Host — Administrator pwsh 7 (Hyper-V needs elevation, every time)
+### Host — Administrator pwsh 7 (VirtualBox needs elevation, every time)
 
 ```powershell
 cd C:\github\ps-cka\src\cka-lab
@@ -371,7 +371,7 @@ Deleting the namespace takes the Role and both RoleBindings with it, so this gen
 .\Restore-CkaSnapshot.ps1 c04-m01-rbac-ready ; .\Initialize-C04M01Lab.ps1
 ```
 
-Rebuild from absolute zero (~15-20 min, rare): `vagrant destroy -f ; vagrant up --provider=hyperv ; .\Initialize-C04M01Lab.ps1 -Bootstrap`
+Rebuild from absolute zero (~15-20 min, rare): `vagrant destroy -f ; vagrant up --provider=virtualbox ; .\Initialize-C04M01Lab.ps1 -Bootstrap`
 
 ---
 
@@ -379,7 +379,7 @@ Rebuild from absolute zero (~15-20 min, rare): `vagrant destroy -f ; vagrant up 
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| `vagrant up` throws a Hyper-V error | Shell isn't elevated | Reopen pwsh 7 **as Administrator**. No workaround. |
+| `vagrant up` throws a VirtualBox error | Shell isn't elevated | Reopen pwsh 7 **as Administrator**. No workaround. |
 | A fact GATE fails | The cluster disagrees with the deck | **Do not record.** Re-ground the slide against kubernetes.io. |
 | **401** from the frontend-dev context | Cert bad or past its 7-day life | `./lab.sh mint`, resume at `[1.3]` |
 | **403** where you expected success | Binding in the wrong namespace | `kubectl get rolebinding -A \| grep frontend-dev` |

@@ -79,7 +79,7 @@
 <pre class="mermaid">
 flowchart TD
     A["<b>.\Start-CkaLab.ps1</b><br/>admin pwsh required<br/>#Requires -RunAsAdministrator"] --> B["vagrant up --no-provision"]
-    B --> C{"VMs already<br/>exist in Hyper-V?"}
+    B --> C{"VMs already<br/>exist in VirtualBox?"}
     C -->|Yes, all 3| D["Warm boot existing VMs<br/>~30 sec"]
     C -->|No / partial| E["Vagrant falls through to<br/>FULL provision<br/>~10-15 min cold<br/>~5 min on box cache"]
     D --> F[".\Get-CkaConnectionInfo.ps1"]
@@ -111,7 +111,7 @@ Write-Host ""
 <h2>When to use it</h2>
 <ul>
   <li><strong>Every morning</strong> — VMs are <code>Off</code> from <code>Stop-CkaLab.ps1</code> the night before; <code>Start-CkaLab</code> brings them back in ~30 sec</li>
-  <li><strong>After Hyper-V Manager → Save State</strong> — same warm-boot use case</li>
+  <li><strong>After VirtualBox Manager → Save State</strong> — same warm-boot use case</li>
   <li><strong>NOT after <code>vagrant destroy</code></strong> — you'll think you're warm-booting and watch the screen for 15 minutes wondering what's wrong</li>
 </ul>
 

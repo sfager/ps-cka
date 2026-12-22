@@ -14,7 +14,7 @@ cd C:\github\ps-cka\src\cka-lab
 ```
 
 ```bash
-ssh vagrant@192.168.50.10        # password: vagrant
+ssh vagrant@192.168.56.10        # password: vagrant
 cd ~/m03
 ./lab.sh reset                   # wait for READY FOR TAKE
 ```

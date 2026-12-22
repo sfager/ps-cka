@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Get the 3-node Hyper-V lab recording-ready for CKA Course 4 / Module 2
+    Get the 3-node VirtualBox lab recording-ready for CKA Course 4 / Module 2
     (ServiceAccounts and Least-Privilege Access).
 
 .DESCRIPTION
@@ -57,14 +57,13 @@
 
 .NOTES
     Author:  Tim Warner | CKA lab (control1, worker1, worker2)
-    Run as:  Administrator PowerShell 7+, from C:\github\ps-cka\src\cka-lab
-             (Hyper-V cmdlets require elevation, every time, no exceptions)
+    Run as:  PowerShell 7+, from C:\github\ps-cka\src\cka-lab
+             (VirtualBox cmdlets require elevation, every time, no exceptions)
     Pairs with: exercise-files\course-04-rbac-admission\m02-serviceaccounts\c04-m02-demo-runbook.md
     Exit codes: 0 = recording-ready, 1 = a gate failed (read the [ERROR] lines)
 #>
 
 #Requires -Version 7.0
-#Requires -RunAsAdministrator
 
 [CmdletBinding(SupportsShouldProcess)]
 param(
@@ -392,7 +391,7 @@ if ($apiProbe -match '__NOCLUSTER__' -or $apiProbe -notmatch 'ok') {
     vagrant ssh $Node -c @'
 set -euo pipefail
 sudo kubeadm init \
-  --apiserver-advertise-address=192.168.50.10 \
+  --apiserver-advertise-address=192.168.56.10 \
   --pod-network-cidr=192.168.0.0/16
 mkdir -p "$HOME/.kube"
 sudo cp -f /etc/kubernetes/admin.conf "$HOME/.kube/config"
@@ -437,7 +436,7 @@ if ($nodesReady) {
 }
 else {
     # KNOWN LAB GOTCHA (same one Invoke-M03Lab.ps1 handles): restoring a
-    # Hyper-V checkpoint invalidates Calico's CNI token, so new pods fail with
+    # VirtualBox snapshot restore invalidates Calico's CNI token, so new pods fail with
     # "calico ... ClusterInformation: Unauthorized" and nodes sit NotReady
     # until calico-node is bounced. This course runs CALICO via the Tigera
     # operator (calico-system/calico-node) -- that is the C02 M03 standard.

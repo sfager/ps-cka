@@ -59,13 +59,12 @@
 
 .NOTES
     Author: Tim Warner | CKA lab (control1, worker1, worker2)
-    Run as: Administrator PowerShell 7+, from a window OTHER than your recording SSH
+    Run as: PowerShell 7+, from a window OTHER than your recording SSH
             session, in C:\github\ps-cka\src\cka-lab
     Pairs with: CKA-C03-M03-demo-runbook.md (your spoken talk track + the same beat tags)
 #>
 
 #Requires -Version 7.0
-#Requires -RunAsAdministrator
 
 [CmdletBinding()]
 param(
@@ -173,17 +172,18 @@ Write-Host ""
 
 if (-not $SkipRestore) {
     Write-Step "Idempotent start: restoring '$PreHelmSnapshot' on all 3 VMs"
-    $missing = @($AllVMs | Where-Object {
-        -not (Get-VMCheckpoint -VMName $_ -Name $PreHelmSnapshot -ErrorAction SilentlyContinue)
-    })
+    $list = (& vagrant snapshot list 2>&1 | Out-String)
+    $missing = @()
+    if ($LASTEXITCODE -ne 0 -or $list -notmatch $PreHelmSnapshot) { $missing = $AllVMs }
     if ($missing.Count -gt 0) {
         Write-ErrorMsg "Checkpoint '$PreHelmSnapshot' missing on: $($missing -join ', ')."
         Write-Info 'Take it first from the clean v1.35 cluster:  .\Save-CkaSnapshot.ps1 m03-pre-helm'
         exit 1
     }
+    & vagrant snapshot restore $PreHelmSnapshot
+    if ($LASTEXITCODE -ne 0) { throw "Snapshot restore failed" }
     foreach ($vm in $AllVMs) {
-        Restore-VMCheckpoint -VMName $vm -Name $PreHelmSnapshot -Confirm:$false -ErrorAction Stop
-        Start-VM -Name $vm -ErrorAction SilentlyContinue | Out-Null
+        & vagrant up $vm --no-provision
     }
     Write-Success 'Restored to clean v1.35. Waiting for the API server to answer...'
     $ready = $false
@@ -195,7 +195,7 @@ if (-not $SkipRestore) {
     if ($ready) { Write-Success 'Cluster is up and answering.' }
     else { Write-Warn 'API server did not report ready in time. Continuing -- the first command may need a moment.' }
 
-    # KNOWN LAB GOTCHA: restoring a Hyper-V checkpoint invalidates Calico's CNI
+    # KNOWN LAB GOTCHA: restoring a VirtualBox snapshot invalidates Calico's CNI
     # token. New pods then fail with "calico ... ClusterInformation: Unauthorized"
     # and helm --wait hangs to its timeout. Bounce calico-node so networking is
     # healthy BEFORE any workload beat runs. This is off-camera setup cost (~30-60s),

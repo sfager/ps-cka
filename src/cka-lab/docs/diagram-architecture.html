@@ -121,17 +121,17 @@ flowchart TB
         VAG["vagrant CLI"]:::tool
         SNAP["cka-snapshot.ps1\ncka-restore.ps1"]:::ps
         VALIDATE["cka-validate.ps1"]:::ps
-        HV["Hyper-V"]:::hv
+        HV["VirtualBox"]:::hv
     end
 
-    subgraph nat["CKA-NAT Switch (192.168.50.0/24)"]
-        subgraph vm1["control1 — 192.168.50.10"]
+    subgraph nat["VirtualBox host-only network Switch (192.168.56.0/24)"]
+        subgraph vm1["control1 — 192.168.56.10"]
             K1["kubeadm + kubelet + kubectl\ncontainerd (SystemdCgroup)\nbootstrap_cp.sh"]:::k8s
         end
-        subgraph vm2["worker1 — 192.168.50.11"]
+        subgraph vm2["worker1 — 192.168.56.11"]
             K2["kubeadm + kubelet\ncontainerd\njoin_worker.sh"]:::k8s
         end
-        subgraph vm3["worker2 — 192.168.50.12"]
+        subgraph vm3["worker2 — 192.168.56.12"]
             K3["kubeadm + kubelet\ncontainerd\njoin_worker.sh"]:::k8s
         end
     end

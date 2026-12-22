@@ -3,7 +3,7 @@
 **Runbook rev: 2.0**
 
 **Target runtime:** 16-18 min on camera
-**Environment:** Hyper-V Vagrant lab (`control1`, `worker1`, `worker2`), Ubuntu 22.04, 2 vCPU / 2 GB each
+**Environment:** VirtualBox Vagrant lab (`control1`, `worker1`, `worker2`), Ubuntu 22.04, 2 vCPU / 2 GB each
 **Lab starts at:** Kubernetes **v1.34** | **ends at:** Kubernetes **v1.35** (Module 3's start state)
 **CKA domain:** Cluster Architecture, Installation & Configuration (25%) - "Perform a version upgrade on a Kubernetes cluster using kubeadm"
 
@@ -50,7 +50,7 @@ cd C:\github\ps-cka\src\cka-lab\course-03-lifecycle-upgrades
 .\Invoke-M02Upgrade.ps1
 
 # Pin the exact v1.35 patch if 1.35.0-1.1 is gone (confirm first):
-#   ssh vagrant@192.168.50.10 "sudo apt-cache madison kubeadm | head"
+#   ssh vagrant@192.168.56.10 "sudo apt-cache madison kubeadm | head"
 .\Invoke-M02Upgrade.ps1 -ToPackage 1.35.6-1.1
 ```
 
@@ -241,7 +241,7 @@ kubectl get nodes        # NOW control1 reports v1.35.x and Ready
 > kubeadm worker has no admin kubeconfig, so kubectl from the worker would just fail.
 > This is the single most common live mistake."
 
-**ON the worker** (`ssh vagrant@192.168.50.11`):
+**ON the worker** (`ssh vagrant@192.168.56.11`):
 
 ```bash
 echo 'deb [signed-by=/etc/apt/keyrings/kubernetes-apt-keyring.gpg] https://pkgs.k8s.io/core:/stable:/v1.35/deb/ /' \
@@ -276,7 +276,7 @@ kubectl uncordon worker1
 > `--ignore-daemonsets` (DaemonSet pods), `--delete-emptydir-data` (scratch volumes),
 > `--force` (pods not managed by a controller).
 
-Repeat the identical block for **worker2** (`192.168.50.12`). The app loops it for
+Repeat the identical block for **worker2** (`192.168.56.12`). The app loops it for
 you and checkpoints `m02-after-worker1` between them. On camera, narrate worker2 as
 "same arc, no new concepts" and compress.
 

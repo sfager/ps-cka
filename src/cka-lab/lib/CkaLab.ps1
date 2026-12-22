@@ -1,7 +1,7 @@
 <#
 .SYNOPSIS
     Shared functions for CKA lab scripts.
-    Dot-sourced by every Hyper-V/Vagrant lab control script in this folder.
+    Dot-sourced by every VirtualBox/Vagrant lab control script in this folder.
 #>
 
 #region Output Helpers
@@ -56,7 +56,7 @@ function Write-Warn {
 
 #region Lab Topology (single source of truth)
 
-# The CKA lab is a fixed 3-node Hyper-V cluster. These helpers are the ONE place
+# The CKA lab is a fixed 3-node VirtualBox cluster. These helpers are the ONE place
 # the node names and IPs are defined, so every wrapper (Save-CkaSnapshot,
 # Restore-CkaSnapshot, Get-CkaLabStatus, Get-CkaConnectionInfo, Test-CkaLabReady)
 # agrees and the names can never drift apart. If a node is ever renamed or added,
@@ -69,9 +69,9 @@ function Get-CkaLabNodes {
         control plane first.
     #>
     @(
-        [pscustomobject]@{ Name = 'control1'; IP = '192.168.50.10' }
-        [pscustomobject]@{ Name = 'worker1';  IP = '192.168.50.11' }
-        [pscustomobject]@{ Name = 'worker2';  IP = '192.168.50.12' }
+        [pscustomobject]@{ Name = 'control1'; IP = '192.168.56.10' }
+        [pscustomobject]@{ Name = 'worker1';  IP = '192.168.56.11' }
+        [pscustomobject]@{ Name = 'worker2';  IP = '192.168.56.12' }
     )
 }
 

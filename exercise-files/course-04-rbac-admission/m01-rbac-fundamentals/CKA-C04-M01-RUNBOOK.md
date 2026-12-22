@@ -10,14 +10,14 @@ Run the command, read the Say, move to the next number. Every step has one.
 ## Before you roll
 
 ```powershell
-# Windows host, Administrator PowerShell 7
+# Windows host, PowerShell 7
 cd C:\github\ps-cka\src\cka-lab
 .\Initialize-C04M01Lab.ps1          # add -Bootstrap the first time on fresh VMs
 ```
 
 ```bash
 # On the node
-ssh vagrant@192.168.50.10           # password: vagrant
+ssh vagrant@192.168.56.10           # password: vagrant
 cd ~/m01
 ./lab.sh                            # reset + verify -- MUST exit 0 before you record
 ```

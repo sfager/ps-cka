@@ -23,7 +23,7 @@
 
     DESTRUCTIVE: this destroys your current lab VMs. If you are sitting on a
     v1.35 snapshot you care about (for example 'm01-cluster-ready'), that
-    Hyper-V checkpoint survives the destroy on disk only if it was taken on
+    VirtualBox checkpoint survives the destroy on disk only if it was taken on
     VMs that still exist; a full 'vagrant destroy' removes the VMs and their
     checkpoints. Save anything you need on a DIFFERENT host path first. The
     script confirms before it destroys anything, and -WhatIf changes nothing.
@@ -32,7 +32,7 @@
     The exact v1.34 apt package string the Vagrantfile installs (kubeadm/kubelet/
     kubectl). Defaults to '1.34.6-1.1'. Patch releases come and go, so confirm
     the exact one available before a real take, from inside a VM:
-        ssh vagrant@192.168.50.10 "apt-cache madison kubeadm | head"
+        ssh vagrant@192.168.56.10 "apt-cache madison kubeadm | head"
     then pass it here, for example: -PackageVersion 1.34.7-1.1
 
 .PARAMETER SnapshotName
@@ -81,14 +81,13 @@
 
 .NOTES
     Author: Tim Warner | CKA lab (control1, worker1, worker2)
-    Run as: Administrator PowerShell 7+, from C:\github\ps-cka\src\cka-lab
+    Run as: PowerShell 7+, from C:\github\ps-cka\src\cka-lab
     Pairs with: Restore-CkaSnapshot.ps1 m02-pre-upgrade (rewind to re-record),
                 Save-CkaSnapshot.ps1 (manual checkpoints),
                 Start-CkaLab.ps1 (normal v1.35 boot), README.md (cheat sheet)
 #>
 
 #Requires -Version 7.0
-#Requires -RunAsAdministrator
 
 [CmdletBinding(SupportsShouldProcess, ConfirmImpact = 'High')]
 param(
@@ -150,31 +149,32 @@ if ($ExportBaseline) {
     $VMs = Get-CkaLabVMs
     $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
     $dest  = Join-Path -Path $ExportPath -ChildPath "$BaselineSnapshot-$stamp"
+    New-Item -ItemType Directory -Path $dest -Force | Out-Null
 
-    Write-Step "Exporting baseline checkpoint '$BaselineSnapshot' to: $dest"
+    Write-Step "Exporting baseline snapshot '$BaselineSnapshot' to: $dest"
 
     # Pre-flight: the named checkpoint must exist on every VM, or the export is
     # not a coherent cluster restore point. Verify all three BEFORE touching any.
+    $list = (& vagrant snapshot list 2>&1 | Out-String)
     $missing = @()
-    foreach ($vm in $VMs) {
-        if (-not (Get-VMCheckpoint -VMName $vm -Name $BaselineSnapshot -ErrorAction SilentlyContinue)) {
-            $missing += $vm
-        }
-    }
+    if ($LASTEXITCODE -ne 0 -or $list -notmatch $BaselineSnapshot) { $missing = $VMs }
     if ($missing.Count -gt 0) {
-        Write-ErrorMsg "Checkpoint '$BaselineSnapshot' is missing on: $($missing -join ', '). Aborting -- nothing destroyed."
-        Write-Info "List what exists:  Get-VMCheckpoint -VMName control1 | Select-Object Name, CreationTime"
+        Write-ErrorMsg "Snapshot '$BaselineSnapshot' is missing on: $($missing -join ', '). Aborting -- nothing destroyed."
+        Write-Info "List what exists:  vagrant snapshot list"
         exit 1
     }
 
+    & vagrant snapshot restore $BaselineSnapshot
+    if ($LASTEXITCODE -ne 0) { throw "snapshot restore failed" }
     foreach ($vm in $VMs) {
-        if ($PSCmdlet.ShouldProcess($vm, "Restore checkpoint '$BaselineSnapshot' then Export-VM to $dest")) {
+        if ($PSCmdlet.ShouldProcess($vm, "Restore snapshot '$BaselineSnapshot' then export appliance to $dest")) {
             try {
-                # Apply the checkpoint so the VM's live state IS the v1.35 baseline,
-                # then export that state. Export-VM captures the running config + disks.
-                Restore-VMCheckpoint -VMName $vm -Name $BaselineSnapshot -Confirm:$false -ErrorAction Stop
-                Export-VM -Name $vm -Path $dest -ErrorAction Stop
-                Write-Success "  $vm exported"
+                & vagrant halt $vm
+                if ($LASTEXITCODE -ne 0) { throw "VM halt failed" }
+                $ova = Join-Path -Path $dest -ChildPath "$vm.ova"
+                & VBoxManage export "cka-$vm" --output $ova
+                if ($LASTEXITCODE -ne 0) { throw "VBoxManage export failed" }
+                Write-Success "  $vm exported to $ova"
             }
             catch {
                 Write-ErrorMsg "  $vm export FAILED: $($_.Exception.Message). Aborting before destroy."
@@ -182,7 +182,7 @@ if ($ExportBaseline) {
             }
         }
     }
-    Write-Success "Baseline '$BaselineSnapshot' exported. Re-import later with: Import-VM -Path <vmcx under $dest>"
+    Write-Success "Baseline '$BaselineSnapshot' exported as VirtualBox OVA appliances under $dest"
 }
 else {
     Write-Warn "No -ExportBaseline: the destroy below removes ALL checkpoints (including any v1.35 baseline)."
@@ -216,7 +216,7 @@ if ($SkipSnapshot) {
 }
 else {
     # Hand off to the existing, atomic snapshot wrapper rather than re-implement
-    # Checkpoint-VM here -- one definition of "snapshot all three VMs" stays in
+    # Snapshot save logic here -- one definition of "snapshot all three VMs" stays in
     # Save-CkaSnapshot.ps1. -WhatIf and -Confirm flow through to it.
     Write-Step "Checkpointing the clean v$minor cluster as '$SnapshotName'"
     $saver = Join-Path -Path $PSScriptRoot -ChildPath 'Save-CkaSnapshot.ps1'
@@ -224,7 +224,7 @@ else {
 }
 
 Write-Step "Module 2 upgrade lab is ready at v$minor"
-Write-Info  "SSH in:        ssh vagrant@192.168.50.10   (password: vagrant)"
+Write-Info  "SSH in:        ssh vagrant@192.168.56.10   (password: vagrant)"
 Write-Info  "Confirm:       kubectl get nodes   (all three Ready, v$minor)"
 Write-Info  "Re-record any time:  .\Restore-CkaSnapshot.ps1 $SnapshotName"
 Write-Info  "After the upgrade take the cluster sits at v1.35 -- exactly Module 3's start state."

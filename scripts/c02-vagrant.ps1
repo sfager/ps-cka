@@ -1,4 +1,4 @@
-# Vagrant lifecycle cheat sheet for the CKA Course 2 Hyper-V lab.
+# Vagrant lifecycle cheat sheet for the CKA Course 2 VirtualBox lab.
 # Read this file. Don't run it. Copy the line you need.
 #
 # All commands run from the lab dir (where the Vagrantfile lives):
@@ -7,7 +7,7 @@
 # The lab is 3 VMs: control1, worker1, worker2. A bare `vagrant <cmd>`
 # acts on all 3; append a VM name to act on just one.
 #
-# Run the PowerShell window AS ADMINISTRATOR -- Hyper-V cmdlets that
+# Run the PowerShell window AS ADMINISTRATOR -- VirtualBox cmdlets that
 # Vagrant calls under the hood fail confusingly without elevation.
 #
 # Pairs with c02-snapshots.ps1 (the `vagrant snapshot` cheat sheet).

@@ -2,7 +2,7 @@
 
 **Target runtime:** 12-14 min on camera
 **Environment:** Admin pwsh 7 on Windows 11 → `vagrant ssh control1` (Ubuntu 22.04)
-**Lab:** **Hyper-V + Vagrant** — `src/cka-lab` with control1, worker1, worker2 on `192.168.50.10/.11/.12`
+**Lab:** **VirtualBox + Vagrant** — `src/cka-lab` with control1, worker1, worker2 on `192.168.56.10/.11/.12`
 **Starting state:** `m02-start` snapshot from Module 1 (every prerequisite verified, zero cluster state).
 **Authoritative command source:** Deck slides 9 (declarative `init.yaml`), 13 (`kubeadm token create --print-join-command`), 15 (`mkdir/cp/chown` for kubectl).
 **Validator:** Module 2 ends with the cluster validation built into the kubeadm output plus `kubectl get nodes` / `kubectl get pods -n kube-system`. The cross-node CNI validation lives in Module 3.
@@ -10,7 +10,7 @@
 
 > **Declarative-first, not flag-soup.** Module 1 verified the host state; Module 2 generates an `init.yaml`, edits four lines, and runs `kubeadm init --config init.yaml`. Slide 9 is the canonical command source. Flag-based init still works, but the v1.35 CKA curriculum expects the declarative path, and so does HA later in Course 3.
 
-> **Lab path reminder:** This module uses the **Vagrant / Hyper-V** lab. The Verb-Noun scripts at `src/cka-lab/` (`Start-CkaLab`, `Get-CkaLabStatus`, `Test-CkaLabReady`, `Save-CkaSnapshot`, `Restore-CkaSnapshot`, `Get-CkaConnectionInfo`) are the Vagrant entry points. The `kind-*.ps1` scripts are for Course 1 only.
+> **Lab path reminder:** This module uses the **Vagrant / VirtualBox** lab. The Verb-Noun scripts at `src/cka-lab/` (`Start-CkaLab`, `Get-CkaLabStatus`, `Test-CkaLabReady`, `Save-CkaSnapshot`, `Restore-CkaSnapshot`, `Get-CkaConnectionInfo`) are the Vagrant entry points. The `kind-*.ps1` scripts are for Course 1 only.
 
 > **Course 2 design principle:** No `Start-TutorialMXX` wrapper. You type every command on the real Linux shell. That is the pedagogical bet for this whole course.
 
@@ -152,9 +152,9 @@ vim init.yaml
 
 | # | Find with `/...` | Vim action | What you'll type |
 |---|---|---|---|
-| 1 | `1.2.3.4` | `C` (change to end of line) | `192.168.50.10` |
+| 1 | `1.2.3.4` | `C` (change to end of line) | `192.168.56.10` |
 | 2 | `serviceSubnet:` | `o` (open new line below) | `␣␣podSubnet: 192.168.0.0/16` (2 leading spaces) |
-| 3 | `clusterName:` | `o` (open new line below) | `controlPlaneEndpoint: 192.168.50.10:6443` (no indent) |
+| 3 | `clusterName:` | `o` (open new line below) | `controlPlaneEndpoint: 192.168.56.10:6443` (no indent) |
 | 4 | `apiServer: {}` | `cc` (change whole line) | 4 lines (see Edit 4) |
 
 #### Edit 1 — `advertiseAddress`
@@ -162,7 +162,7 @@ vim init.yaml
 ```text
 /1.2.3.4   ⏎
 C
-192.168.50.10
+192.168.56.10
 Esc
 ```
 
@@ -182,7 +182,7 @@ The two leading spaces matter — they put `podSubnet` at the same indent level 
 ```text
 /clusterName   ⏎
 o
-controlPlaneEndpoint: 192.168.50.10:6443
+controlPlaneEndpoint: 192.168.56.10:6443
 Esc
 ```
 
@@ -198,7 +198,7 @@ Toggle paste mode first so vim doesn't auto-indent your four lines into a parser
 cc
 apiServer:
   certSANs:
-    - 192.168.50.10
+    - 192.168.56.10
     - 10.96.0.1
 Esc
 :set nopaste   ⏎
@@ -217,9 +217,9 @@ grep -E "advertiseAddress|podSubnet|controlPlaneEndpoint|certSANs" init.yaml
 **Expected (four matching lines, in this order):**
 
 ```text
-  advertiseAddress: 192.168.50.10
+  advertiseAddress: 192.168.56.10
   podSubnet: 192.168.0.0/16
-controlPlaneEndpoint: 192.168.50.10:6443
+controlPlaneEndpoint: 192.168.56.10:6443
   certSANs:
 ```
 
@@ -229,7 +229,7 @@ If a line is missing or wrong, re-open vim and fix the specific edit.
 
 **Vim exam-survival kit (6 keystrokes, tattoo these):** `i` insert · `Esc` command · `/` search · `o` open line below · `:wq` save+quit · `:q!` abandon ship. The demo also uses `C` (change to end of line) and `cc` (change whole line) — speed boosters, not required.
 
-**Narrate, slow down on `controlPlaneEndpoint`:** "**This is the most important line.** Today it's an IP — `192.168.50.10`, control1's address — because that's the honest representation of a single-CP cluster. Tomorrow in Course 3, we swap it for a DNS name pointing at HAProxy in front of three control-plane nodes. Setting `controlPlaneEndpoint` now, even just as the IP, writes it into every certificate's SAN list AND bakes it into the kubeconfig. **Skipping it now and adding HA later is a five-hour certificate reissue.** Ten seconds today saves you thirty minutes in Course 3."
+**Narrate, slow down on `controlPlaneEndpoint`:** "**This is the most important line.** Today it's an IP — `192.168.56.10`, control1's address — because that's the honest representation of a single-CP cluster. Tomorrow in Course 3, we swap it for a DNS name pointing at HAProxy in front of three control-plane nodes. Setting `controlPlaneEndpoint` now, even just as the IP, writes it into every certificate's SAN list AND bakes it into the kubeconfig. **Skipping it now and adding HA later is a five-hour certificate reissue.** Ten seconds today saves you thirty minutes in Course 3."
 
 ### Demo 1 money shot (verbatim — say this)
 
@@ -302,13 +302,13 @@ spec:
   containers:
   - command:
     - kube-apiserver
-    - --advertise-address=192.168.50.10
+    - --advertise-address=192.168.56.10
     - --etcd-servers=https://127.0.0.1:2379
     - --service-cluster-ip-range=10.96.0.0/12
     ...
 ```
 
-**Narrate — slow down here:** "**Look at `--advertise-address=192.168.50.10`. That's the line kubeadm wrote from our `init.yaml` four-line edit.** Every flag we set declaratively shows up here as a literal command-line argument. **This is why troubleshooting matters:** if `kubeadm init` produced the wrong CIDR, this file is where you'd see the wrong value, and a one-character edit plus a kubelet pickup would fix it. On the exam, when a question says 'the API server is misconfigured,' this is where you go. **Read the manifest, find the bad flag, edit the manifest, watch kubelet auto-restart the pod.**"
+**Narrate — slow down here:** "**Look at `--advertise-address=192.168.56.10`. That's the line kubeadm wrote from our `init.yaml` four-line edit.** Every flag we set declaratively shows up here as a literal command-line argument. **This is why troubleshooting matters:** if `kubeadm init` produced the wrong CIDR, this file is where you'd see the wrong value, and a one-character edit plus a kubelet pickup would fix it. On the exam, when a question says 'the API server is misconfigured,' this is where you go. **Read the manifest, find the bad flag, edit the manifest, watch kubelet auto-restart the pod.**"
 
 ### Demo 2 money shot (verbatim — say this)
 
@@ -399,7 +399,7 @@ kubeadm token create --print-join-command
 **Output (paste verbatim onto every worker):**
 
 ```
-kubeadm join 192.168.50.10:6443 --token <TOKEN> --discovery-token-ca-cert-hash sha256:<HEX>
+kubeadm join 192.168.56.10:6443 --token <TOKEN> --discovery-token-ca-cert-hash sha256:<HEX>
 ```
 
 **Windows lens:** a kubeadm bootstrap token is a short-lived shared secret with a 24-hour default TTL, the same model as a Kerberos TGT's lifetime or a `New-PSSession` credential cached for a session. The CA-cert hash that travels with the join command is a SHA-256 pin of the cluster's root CA, conceptually equivalent to thumbprint-pinning a cert in `Cert:\LocalMachine\Root`. Both ends mutually authenticate, neither is optional.
@@ -440,7 +440,7 @@ vagrant ssh worker1
 Inside worker1, type **`sudo`** followed by a space, then paste the join command from your clipboard:
 
 ```bash
-sudo kubeadm join 192.168.50.10:6443 --token <pasted> --discovery-token-ca-cert-hash sha256:<pasted>
+sudo kubeadm join 192.168.56.10:6443 --token <pasted> --discovery-token-ca-cert-hash sha256:<pasted>
 ```
 
 **Expected output ends with:** `This node has joined the cluster: ...`
@@ -460,7 +460,7 @@ vagrant ssh worker2
 Inside worker2, same drill — type **`sudo`** + space, then paste (the join command is still valid for the 24-hour TTL):
 
 ```bash
-sudo kubeadm join 192.168.50.10:6443 --token <pasted> --discovery-token-ca-cert-hash sha256:<pasted>
+sudo kubeadm join 192.168.56.10:6443 --token <pasted> --discovery-token-ca-cert-hash sha256:<pasted>
 ```
 
 **Expected:** same success banner. ~20-30 sec.
@@ -499,9 +499,9 @@ kubectl get nodes -o wide
 
 ```
 NAME       STATUS     ROLES           AGE     VERSION   INTERNAL-IP
-control1   NotReady   control-plane   5m      v1.35.x   192.168.50.10
-worker1    NotReady   <none>          90s     v1.35.x   192.168.50.11
-worker2    NotReady   <none>          45s     v1.35.x   192.168.50.12
+control1   NotReady   control-plane   5m      v1.35.x   192.168.56.10
+worker1    NotReady   <none>          90s     v1.35.x   192.168.56.11
+worker2    NotReady   <none>          45s     v1.35.x   192.168.56.12
 ```
 
 **Narrate:** "**Three nodes, all NotReady, all correct.** The control plane is up. Both workers joined on the first attempt. The CNI plugin install in Module 3 flips all three to Ready in about thirty seconds."
@@ -538,7 +538,7 @@ exit   # leave control1
 
 **Snapshot narration (verbatim):**
 
-> "Atomic Hyper-V checkpoint across all three VMs, named `post-init-join`. Module 3 starts from this exact state. Three nodes registered, all NotReady, control plane Running, CoreDNS Pending. **One `.\Restore-CkaSnapshot.ps1 post-init-join` away from a clean dress rehearsal of CNI install.**"
+> "Atomic VirtualBox checkpoint across all three VMs, named `post-init-join`. Module 3 starts from this exact state. Three nodes registered, all NotReady, control plane Running, CoreDNS Pending. **One `.\Restore-CkaSnapshot.ps1 post-init-join` away from a clean dress rehearsal of CNI install.**"
 
 ### Slide 17 — Globomantics checkout (~30 sec)
 
@@ -602,10 +602,10 @@ Repeat on worker1 and worker2. Slower than restore but works if the snapshot is 
 |---|---|---|
 | `kubeadm init` fails at preflight | Module 1 work drifted (e.g., swap re-enabled) | `.\Restore-CkaSnapshot.ps1 m02-start` and start over |
 | `kubeadm init` hangs at "waiting for the kubelet" | containerd not running or wrong cgroup driver | `sudo systemctl status containerd`; if down, `sudo systemctl restart containerd` |
-| `kubeadm init` exits with "controlPlaneEndpoint not reachable" | Wrong IP in `controlPlaneEndpoint` or NIC down | `ip -4 addr show eth0` on control1 — must show `192.168.50.10/24` |
+| `kubeadm init` exits with "controlPlaneEndpoint not reachable" | Wrong IP in `controlPlaneEndpoint` or NIC down | `ip -4 addr show eth0` on control1 — must show `192.168.56.10/24` |
 | `kubeadm join` returns "invalid token" | Token expired (>24h) | Regenerate with `sudo kubeadm token create --print-join-command` on control1 |
 | `kubeadm join` returns "x509: certificate signed by unknown authority" | CA-cert hash typo in paste | Regenerate the full join command — never type the hash by hand |
-| `kubeadm join` returns "Unable to connect to the server: dial tcp 192.168.50.10:6443" | Worker can't reach control1's API server | `ping -c1 192.168.50.10` from the worker; check `CKA-NAT` switch + control1's firewall |
+| `kubeadm join` returns "Unable to connect to the server: dial tcp 192.168.56.10:6443" | Worker can't reach control1's API server | `ping -c1 192.168.56.10` from the worker; check VirtualBox private host-only network + control1's firewall |
 | `kubectl` returns "permission denied" on admin.conf | Skipped the `chown` step | `sudo chown $(id -u):$(id -g) ~/.kube/config` |
 | `kubectl get nodes` shows control1 only after join | Workers crashlooped during join | `vagrant ssh worker1; sudo journalctl -u kubelet -n 50` |
 | CoreDNS stuck Pending after Module 3 CNI install (later) | Pod CIDR mismatch | `kubectl cluster-info dump \| grep -i podSubnet` vs Calico's CIDR — must match `192.168.0.0/16` |

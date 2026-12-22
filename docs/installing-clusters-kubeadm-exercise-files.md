@@ -56,10 +56,10 @@ Welcome - I'm Tim, and here's the lay of the land when you arrive at [github.com
 - **`m02-kubeadm-init-join/`** - Module 2 demo runbook. `kubeadm init` on the control plane, walkthrough of the static pod manifests in `/etc/kubernetes/manifests/`, admin kubeconfig setup, `kubeadm join` on the workers, bootstrap token refresh with `kubeadm token create --print-join-command`.
 - **`m03-cni-cluster-validation/`** - Module 3 demo runbook. Calico install, transition from `NotReady` to `Ready`, CoreDNS health check, cross-node pod connectivity test, intentional kubelet break/fix drill with `journalctl -u kubelet`, NodePort smoke test with nginx.
 - **`src/cka-lab/`** - The lab environment:
-  - **Hyper-V Vagrant lab** - three Ubuntu 22.04 VMs (`control1`, `worker1`, `worker2`), 2 GB / 2 vCPU each, static IPs on the `CKA-NAT` Hyper-V switch, kubeadm v1.35 prereqs pre-installed. Stops **before** `kubeadm init` so you bootstrap from scratch, the same way the exam does.
-- **`src/cka-lab/TUTORIAL-HYPERV.md`** - The full learner walkthrough for the Vagrant lab, including the native Hyper-V checkpoint snapshot/restore loop.
+  - **VirtualBox Vagrant lab** - three Ubuntu 22.04 VMs (`control1`, `worker1`, `worker2`), 2 GB / 2 vCPU each, static IPs on the `192.168.56.0/24` VirtualBox private network, kubeadm v1.35 prereqs pre-installed. Stops **before** `kubeadm init` so you bootstrap from scratch, the same way the exam does.
+- **`src/cka-lab/TUTORIAL-VIRTUALBOX.md`** - The full learner walkthrough for the Vagrant lab, including the native VirtualBox checkpoint snapshot/restore loop.
 
-> **Cross-platform note:** The repo defaults to Hyper-V because that's my recording rig (Windows 11, 128 GB RAM, i9-11900). The Vagrantfile pattern is identical on **VirtualBox 7.x** for macOS and Linux learners - same three VMs, same provisioning, same commands.
+> **Cross-platform note:** The repo defaults to VirtualBox because that's my recording rig (Windows 11, 128 GB RAM, i9-11900). The Vagrantfile pattern is identical on **VirtualBox 7.x** for macOS and Linux learners - same three VMs, same provisioning, same commands.
 
 ---
 
@@ -117,7 +117,7 @@ Every link below was verified live. Grouped by module so you can read alongside 
 
 - [Introducing Kubernetes Community-Owned Package Repositories (pkgs.k8s.io)](https://kubernetes.io/blog/2023/08/15/pkgs-k8s-io-introduction/) - The canonical setup instructions page. The legacy `apt.kubernetes.io` host was retired March 4, 2024.
 
-**Vagrant and VirtualBox (for non-Hyper-V learners)**
+**Vagrant and VirtualBox (for non-VirtualBox learners)**
 
 - [Vagrant - Development Environments Made Easy](https://developer.hashicorp.com/vagrant) - Official Vagrant landing on HashiCorp Developer.
 - [ubuntu/jammy64 - HCP Vagrant Registry](https://portal.cloud.hashicorp.com/vagrant/discover/ubuntu/jammy64) - Canonical Ubuntu 22.04 box used by the Vagrantfile.

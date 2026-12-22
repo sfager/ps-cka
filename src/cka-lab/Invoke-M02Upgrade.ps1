@@ -12,7 +12,7 @@
 
     It is built to be run "for real" over and over:
 
-      * IDEMPOTENT START. On launch it restores the 'm02-pre-upgrade' Hyper-V
+      * IDEMPOTENT START. On launch it restores the 'm02-pre-upgrade' VirtualBox
         checkpoint, so every run begins from the identical pristine v1.34
         cluster. Run it ten times and take ten gets the same starting frame.
 
@@ -36,7 +36,7 @@
 .PARAMETER ToPackage
     The exact v1.35 apt package to install (kubeadm/kubelet/kubectl). Default
     '1.35.0-1.1'. Confirm what the repo actually has on recording day with:
-        ssh vagrant@192.168.50.10 "sudo apt-cache madison kubeadm | head"
+        ssh vagrant@192.168.56.10 "sudo apt-cache madison kubeadm | head"
 
 .PARAMETER SkipRestore
     Do NOT restore on launch. Use only when continuing a partially-run take and
@@ -56,7 +56,7 @@
 
 .NOTES
     Author: Tim Warner | CKA Course 3, Module 2 (control1, worker1, worker2)
-    Run as: Administrator PowerShell 7+, from C:\github\ps-cka\src\cka-lab
+    Run as: PowerShell 7+, from C:\github\ps-cka\src\cka-lab
     Grounding: kubernetes.io kubeadm-upgrade, change-package-repository, and
                version-skew-policy. Commands verified live against the lab.
     Pairs with: Restore-CkaSnapshot.ps1 m02-pre-upgrade (manual rewind),
@@ -64,7 +64,6 @@
 #>
 
 #Requires -Version 7.0
-#Requires -RunAsAdministrator
 
 [CmdletBinding()]
 param(
@@ -156,17 +155,14 @@ function Wait-Enter {
 }
 
 function Save-NodeCheckpoint {
-    # Atomic per-node boundary checkpoint. Skipped if -AutoSnapshot:$false.
+    # Per-node boundary snapshot. Skipped if -AutoSnapshot:$false.
     param([string]$Name)
     if (-not $AutoSnapshot) { return }
-    Write-Info "Checkpointing all VMs as '$Name' (node boundary -- your rewind point)"
-    foreach ($vm in $AllVMs) {
-        # Remove a same-named stale checkpoint first so re-runs stay idempotent.
-        Get-VMCheckpoint -VMName $vm -Name $Name -ErrorAction SilentlyContinue |
-            Remove-VMCheckpoint -Confirm:$false -ErrorAction SilentlyContinue
-        Checkpoint-VM -Name $vm -SnapshotName $Name -Confirm:$false -ErrorAction Stop
-    }
-    Write-Success "Checkpoint '$Name' taken on all 3 VMs"
+    Write-Info "Snapshotting all VMs as '$Name' (node boundary -- your rewind point)"
+    & vagrant snapshot delete $Name 2>$null
+    & vagrant snapshot save $Name
+    if ($LASTEXITCODE -ne 0) { throw "Snapshot save failed" }
+    Write-Success "Snapshot '$Name' taken on all 3 VMs"
 }
 #endregion
 
@@ -185,18 +181,19 @@ Write-Host ""
 # restore is a lie. Verify all three BEFORE touching anything.
 if (-not $SkipRestore) {
     Write-Step "Idempotent start: restoring '$PreUpgradeSnapshot' on all 3 VMs"
-    $missing = @($AllVMs | Where-Object {
-        -not (Get-VMCheckpoint -VMName $_ -Name $PreUpgradeSnapshot -ErrorAction SilentlyContinue)
-    })
+    $list = (& vagrant snapshot list 2>&1 | Out-String)
+    $missing = @()
+    if ($LASTEXITCODE -ne 0 -or $list -notmatch $PreUpgradeSnapshot) { $missing = $AllVMs }
     if ($missing.Count -gt 0) {
         Write-ErrorMsg "Checkpoint '$PreUpgradeSnapshot' missing on: $($missing -join ', ')."
         Write-Info "Build the pristine v$FromVersion lab first, then snapshot it:"
         Write-Info "    .\Build-M02UpgradeLab.ps1   (then it auto-snapshots '$PreUpgradeSnapshot')"
         exit 1
     }
+    & vagrant snapshot restore $PreUpgradeSnapshot
+    if ($LASTEXITCODE -ne 0) { throw "Snapshot restore failed" }
     foreach ($vm in $AllVMs) {
-        Restore-VMCheckpoint -VMName $vm -Name $PreUpgradeSnapshot -Confirm:$false -ErrorAction Stop
-        Start-VM -Name $vm -ErrorAction SilentlyContinue | Out-Null
+        & vagrant up $vm --no-provision
     }
     Write-Success "Restored to pristine v$FromVersion. Waiting for the API server to answer..."
 

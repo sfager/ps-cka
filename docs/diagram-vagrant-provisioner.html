@@ -95,10 +95,10 @@
 <div class="diagram-container">
 <pre class="mermaid">
 flowchart TD
-    A["<b>vagrant up --provider=hyperv</b>"] --> B["Trigger: BEFORE up<br/>create-nat-switch.ps1<br/>creates CKA-NAT switch<br/>192.168.50.0/24 + NAT route"]
+    A["<b>vagrant up --provider=virtualbox</b>"] --> B["Trigger: BEFORE up<br/>the Vagrant private_network configuration<br/>creates VirtualBox host-only network<br/>192.168.56.0/24 + NAT route"]
     B --> C["Import generic/ubuntu2204 box<br/>~1.5 GB download first time only<br/>cached afterwards"]
     C --> D["Boot 3 VMs sequentially:<br/>control1 → worker1 → worker2"]
-    D --> E["<b>Provisioner #1: static-ip</b><br/>netplan writes:<br/>192.168.50.10 / .11 / .12<br/>(netplan try with 30 sec auto-revert)"]
+    D --> E["<b>Provisioner #1: static-ip</b><br/>netplan writes:<br/>192.168.56.10 / .11 / .12<br/>(netplan try with 30 sec auto-revert)"]
     E --> F["<b>Provisioner #2: hosts-file</b><br/>writes /etc/hosts entries<br/>for all 3 nodes"]
     F --> G["<b>Provisioner #3: cka-prereqs</b><br/>9 named steps<br/>logged to /var/log/cka-provision.log"]
     G --> H["Trigger: AFTER up<br/>print connection summary"]
@@ -131,7 +131,7 @@ flowchart TD
 </div>
 
 <h2>How Vagrant works (the mental model)</h2>
-<p>Vagrant is <strong>a declarative wrapper around a hypervisor</strong>. You write a single file (<code>Vagrantfile</code>) that describes what VMs you want and what should be on them. Vagrant translates that into Hyper-V API calls, runs shell scripts inside each VM, and tracks which VMs belong to which project in a hidden <code>.vagrant/</code> directory. The diagram below shows the lifecycle, what files do what, and what state lives where.</p>
+<p>Vagrant is <strong>a declarative wrapper around a virtualboxisor</strong>. You write a single file (<code>Vagrantfile</code>) that describes what VMs you want and what should be on them. Vagrant translates that into VirtualBox API calls, runs shell scripts inside each VM, and tracks which VMs belong to which project in a hidden <code>.vagrant/</code> directory. The diagram below shows the lifecycle, what files do what, and what state lives where.</p>
 
 <div class="diagram-container">
 <pre class="mermaid">
@@ -139,7 +139,7 @@ flowchart TB
     subgraph PROJECT ["<b>Your project directory</b><br/>(e.g. L:\cka-lab)"]
         VFILE["<b>Vagrantfile</b><br/>(Ruby DSL — declarative)<br/>defines 3 VMs, network, provisioners"]
         VAGDIR[".vagrant/<br/>Vagrant's tracking metadata<br/>per-machine VM IDs<br/>SSH keys, provider state"]
-        SCRIPTS["create-nat-switch.ps1<br/>cka-*.ps1 wrappers<br/>(your code, not Vagrant's)"]
+        SCRIPTS["the Vagrant private_network configuration<br/>cka-*.ps1 wrappers<br/>(your code, not Vagrant's)"]
     end
 
     subgraph CMDS ["<b>Vagrant CLI commands</b>"]
@@ -151,8 +151,8 @@ flowchart TB
         STATUS["vagrant status<br/>show per-VM state"]
     end
 
-    subgraph PROVIDER ["<b>Hyper-V provider</b><br/>(Vagrant talks to this)"]
-        API["Hyper-V PowerShell API<br/>New-VM, Start-VM, Stop-VM,<br/>Checkpoint-VM, Remove-VM"]
+    subgraph PROVIDER ["<b>VirtualBox provider</b><br/>(Vagrant talks to this)"]
+        API["VirtualBox PowerShell API<br/>New-VM, Start-VM, Stop-VM,<br/>vagrant snapshot save, Remove-VM"]
     end
 
     subgraph LIFECYCLE ["<b>Per-VM lifecycle state</b>"]
@@ -162,7 +162,7 @@ flowchart TB
         S4[("saved")]
         S1 -->|"vagrant up"| S3
         S3 -->|"vagrant halt"| S2
-        S3 -->|"Hyper-V Save State"| S4
+        S3 -->|"VirtualBox Save State"| S4
         S2 -->|"vagrant up"| S3
         S4 -->|"vagrant up"| S3
         S3 -->|"vagrant destroy"| S1
@@ -207,7 +207,7 @@ flowchart TB
 <strong>Three things that confuse everyone at first:</strong>
 <ol>
 <li><strong>The <code>Vagrantfile</code> is the source of truth.</strong> Vagrant re-reads it on every command. Edit the Vagrantfile, and the next <code>vagrant up</code> sees the new config — but <strong>provisioners don't re-run automatically</strong> on already-created VMs unless you explicitly say <code>vagrant provision</code>.</li>
-<li><strong><code>.vagrant/</code> is Vagrant's brain.</strong> Inside it, <code>machines/&lt;vm&gt;/&lt;provider&gt;/id</code> holds the Hyper-V VM ID — the link between "the line that says <code>control1</code> in your Vagrantfile" and "the actual VM running on Hyper-V." Delete <code>.vagrant/</code> and Vagrant forgets your VMs exist (the VMs themselves keep running; Vagrant just can't talk to them).</li>
+<li><strong><code>.vagrant/</code> is Vagrant's brain.</strong> Inside it, <code>machines/&lt;vm&gt;/&lt;provider&gt;/id</code> holds the VirtualBox VM ID — the link between "the line that says <code>control1</code> in your Vagrantfile" and "the actual VM running on VirtualBox." Delete <code>.vagrant/</code> and Vagrant forgets your VMs exist (the VMs themselves keep running; Vagrant just can't talk to them).</li>
 <li><strong>Provisioners run once at create, not on every boot.</strong> <code>vagrant up</code> on an existing VM is a fast boot. <code>vagrant up --provision</code> forces them to re-run. <code>vagrant up --no-provision</code> is explicit "don't even try" (used by <code>Start-CkaLab.ps1</code> for speed).</li>
 </ol>
 </div>
@@ -217,10 +217,10 @@ flowchart TB
   <thead><tr><th>File / Directory</th><th>Owner</th><th>Purpose</th><th>Edit it?</th></tr></thead>
   <tbody>
     <tr><td><code>Vagrantfile</code></td><td>You</td><td>Declarative VM config: how many VMs, what box, what network, what provisioners</td><td><strong>Yes</strong> — this is where you change topology</td></tr>
-    <tr><td><code>.vagrant/machines/&lt;vm&gt;/hyperv/id</code></td><td>Vagrant</td><td>Hyper-V VM GUID. Vagrant's link from the Vagrantfile to the running VM</td><td><strong>Never</strong> — corrupts the link</td></tr>
-    <tr><td><code>.vagrant/machines/&lt;vm&gt;/hyperv/private_key</code></td><td>Vagrant</td><td>Auto-generated SSH private key. <code>vagrant ssh</code> uses this</td><td><strong>Never</strong> — regenerate by destroy+up</td></tr>
+    <tr><td><code>.vagrant/machines/&lt;vm&gt;/virtualbox/id</code></td><td>Vagrant</td><td>VirtualBox VM GUID. Vagrant's link from the Vagrantfile to the running VM</td><td><strong>Never</strong> — corrupts the link</td></tr>
+    <tr><td><code>.vagrant/machines/&lt;vm&gt;/virtualbox/private_key</code></td><td>Vagrant</td><td>Auto-generated SSH private key. <code>vagrant ssh</code> uses this</td><td><strong>Never</strong> — regenerate by destroy+up</td></tr>
     <tr><td><code>~/.vagrant.d/boxes/</code></td><td>Vagrant</td><td>Cached base box images (e.g. <code>generic/ubuntu2204</code>). Shared across all your projects</td><td><strong>Rarely</strong> — only to free disk: <code>vagrant box prune</code></td></tr>
-    <tr><td><code>create-nat-switch.ps1</code></td><td>You</td><td>PowerShell script Vagrant invokes via a <code>config.trigger.before :up</code> block. Creates the <code>CKA-NAT</code> Hyper-V switch if missing</td><td><strong>Yes</strong> — change subnet here</td></tr>
+    <tr><td><code>the Vagrant private_network configuration</code></td><td>You</td><td>PowerShell script Vagrant invokes via a <code>config.trigger.before :up</code> block. Creates the <code>VirtualBox host-only network</code> if missing</td><td><strong>Yes</strong> — change subnet here</td></tr>
     <tr><td><code>cka-*.ps1</code> scripts</td><td>You</td><td>Convenience wrappers around <code>vagrant up</code>, <code>vagrant halt</code>, snapshots, validation. Not part of Vagrant; just shortcuts</td><td><strong>Yes</strong></td></tr>
   </tbody>
 </table>
@@ -229,15 +229,15 @@ flowchart TB
 <table>
   <thead><tr><th>Thing</th><th>Location</th><th>Set by</th></tr></thead>
   <tbody>
-    <tr><td>VM definition (config, generation, memory)</td><td>Hyper-V's VM config registry</td><td>Hyper-V default VM path (system-wide)</td></tr>
-    <tr><td>Virtual hard disks (<code>.vhdx</code>)</td><td><code>D:\VMS\</code> in your setup</td><td>Hyper-V default VHD path (system-wide)</td></tr>
+    <tr><td>VM definition (config, generation, memory)</td><td>VirtualBox's VM config registry</td><td>VirtualBox default VM path (system-wide)</td></tr>
+    <tr><td>Virtual hard disks (<code>.vhdx</code>)</td><td><code>D:\VMS\</code> in your setup</td><td>VirtualBox default VHD path (system-wide)</td></tr>
     <tr><td>Vagrant project tracking</td><td><code>L:\cka-lab\.vagrant\</code></td><td>The project directory you ran <code>vagrant up</code> from</td></tr>
     <tr><td>Provisioner logs (per VM)</td><td><code>/var/log/cka-provision.log</code> inside the VM</td><td>The Vagrantfile shell provisioner</td></tr>
   </tbody>
 </table>
 
 <div class="key-insight">
-<strong>That's the gotcha that bit us earlier:</strong> When the repo moved from <code>L:\cka-lab</code> to <code>C:\github\ps-cka\src\cka-lab</code>, the <code>.vagrant/</code> directory came with it — but the VHDX files in <code>D:\VMS\</code> didn't move, and Hyper-V kept seeing the VMs at their original IDs. Result: Vagrant prints a "this machine used to live in L:\cka-lab" warning, but the VMs are still findable because Hyper-V is the source of truth for actually-running VMs. <strong>Vagrant tracks; Hyper-V owns.</strong>
+<strong>That's the gotcha that bit us earlier:</strong> When the repo moved from <code>L:\cka-lab</code> to <code>C:\github\ps-cka\src\cka-lab</code>, the <code>.vagrant/</code> directory came with it — but the VDI files in <code>D:\VMS\</code> didn't move, and VirtualBox kept seeing the VMs at their original IDs. Result: Vagrant prints a "this machine used to live in L:\cka-lab" warning, but the VMs are still findable because VirtualBox is the source of truth for actually-running VMs. <strong>Vagrant tracks; VirtualBox owns.</strong>
 </div>
 
 <h2>Slide-to-provisioner mapping</h2>
@@ -269,7 +269,7 @@ vagrant provision control1</code></pre>
 <h2>Why this design</h2>
 <ul>
   <li><strong>Provisioners are idempotent.</strong> Every step detects "already done" and no-ops on re-run. <code>vagrant provision &lt;vm&gt;</code> can be run any time without breaking state.</li>
-  <li><strong>Each step is logged.</strong> <code>/var/log/cka-provision.log</code> on each VM is a step-by-step record with timestamps. If SSH drops mid-provision (a known Hyper-V + <code>br_netfilter</code> issue), you can SSH back in and read the log to see how far the script got on the guest.</li>
+  <li><strong>Each step is logged.</strong> <code>/var/log/cka-provision.log</code> on each VM is a step-by-step record with timestamps. If SSH drops mid-provision (a known VirtualBox + <code>br_netfilter</code> issue), you can SSH back in and read the log to see how far the script got on the guest.</li>
   <li><strong>The two red steps are the high-stakes ones.</strong> Step 5 (SystemdCgroup = true) is the single most common cause of <code>kubeadm init</code> failures in the wild. Step 8 (<code>apt-mark hold</code>) is what prevents a future <code>apt upgrade</code> from silently breaking the cluster.</li>
 </ul>
 

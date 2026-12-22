@@ -1,7 +1,7 @@
 #!/bin/bash
 #================================================================
 # join_worker.sh — Run on a worker VM (worker1, worker2) to join
-# the kubeadm cluster bootstrapped on control1 (192.168.50.10).
+# the kubeadm cluster bootstrapped on control1 (192.168.56.10).
 #
 # Fetches a fresh join command from control1 over SSH (kubeadm
 # bootstrap tokens expire after 24h, so we never cache one) and
@@ -15,7 +15,7 @@
 
 set -euo pipefail
 
-CONTROL_PLANE_HOST="${CONTROL_PLANE_HOST:-192.168.50.10}"
+CONTROL_PLANE_HOST="${CONTROL_PLANE_HOST:-192.168.56.10}"
 CONTROL_PLANE_USER="${CONTROL_PLANE_USER:-vagrant}"
 
 echo "[+] Fetching fresh join command from ${CONTROL_PLANE_USER}@${CONTROL_PLANE_HOST}..."

@@ -13,7 +13,7 @@ There is no `m02-demo-runbook.md`. Earlier versions of this file and the root `C
 
 Each runbook contains: pre-flight checks, camera checklist, on-camera open, click-path (Enter-press sequence), timed demo sections, close narration, reset-between-takes notes, and a recovery cheat sheet.
 
-> **Read these as a historical record, not as runnable instructions.** They drive the KIND-on-Docker tutorial flow (`kind-up.ps1`, `Start-Tutorial.ps1`, `lib/tutorials.ps1`), which was removed from the repo in `b9f37a6`. The commands and narration they describe were what Course 1 actually recorded, so the files are worth keeping — but the scripts they invoke are gone, and Courses 2 through 4 were recorded against the Hyper-V Vagrant lab instead.
+> **Read these as a historical record, not as runnable instructions.** They drive the KIND-on-Docker tutorial flow (`kind-up.ps1`, `Start-Tutorial.ps1`, `lib/tutorials.ps1`), which was removed from the repo in `b9f37a6`. The commands and narration they describe were what Course 1 actually recorded, so the files are worth keeping — but the scripts they invoke are gone, and Courses 2 through 4 were recorded against the VirtualBox Vagrant lab instead.
 
 ## Historical drafts
 

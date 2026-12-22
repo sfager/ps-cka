@@ -38,7 +38,7 @@ Welcome — I'm Tim, and here's the lay of the land when you arrive at [github.c
 - **`exercise-files/`** — All course manifests, organized by `course-NN-topic/mNN-module-name/`. Each module's YAML, scripts, and supporting assets live here.
 - **`exercise-files/shared/apps/`** — Reusable demo applications (`catalog-api`, `fleet-dashboard`, `telemetry-worker`) backing the **Globomantics** storyline you'll see throughout the skill path.
 - **`src/cka-lab/`** — The exam-shaped lab environment:
-  - **Hyper-V Vagrant path** — Three Ubuntu 22.04 VMs (`control1`, `worker1`, `worker2`) with kubeadm v1.35 prereqs pre-installed, static IPs on a dedicated `CKA-NAT` switch, and a native checkpoint-based snapshot/restore loop for unlimited practice resets.
+  - **VirtualBox Vagrant path** — Three Ubuntu 22.04 VMs (`control1`, `worker1`, `worker2`) with kubeadm v1.35 prereqs pre-installed, static IPs on a dedicated VirtualBox private host-only network, and a native snapshot-based snapshot/restore loop for unlimited practice resets.
 - **`dev/m01-demo-runbook.md`** and **`dev/m03-demo-runbook.md`** — Per-module recording runbooks containing my actual talk track, click paths, and timing — a peek behind the curtain so you can replay every demo at your own pace.
 
 ---
@@ -51,7 +51,7 @@ cd ps-cka/src/cka-lab
 ./Start-CkaLab.ps1                 # boots control1, worker1, worker2
 ```
 
-Run that from an **elevated** PowerShell 7 prompt — Hyper-V and Vagrant both require it. Then `./Test-CkaLabReady.ps1` to confirm prerequisites and `./Get-CkaConnectionInfo.ps1` for SSH details. Full walkthrough: [`src/cka-lab/TUTORIAL-HYPERV.md`](../src/cka-lab/TUTORIAL-HYPERV.md).
+Run that from an **elevated** PowerShell 7 prompt — VirtualBox and Vagrant both require it. Then `./Test-CkaLabReady.ps1` to confirm prerequisites and `./Get-CkaConnectionInfo.ps1` for SSH details. Full walkthrough: [`src/cka-lab/TUTORIAL-VIRTUALBOX.md`](../src/cka-lab/TUTORIAL-VIRTUALBOX.md).
 
 ---
 

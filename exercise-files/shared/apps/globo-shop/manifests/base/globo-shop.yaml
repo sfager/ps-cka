@@ -131,4 +131,4 @@ spec:
       port: 80          # the Service's own port (what other Pods dial)
       targetPort: http  # the container's port, by NAME not number -- rename the
                         # port in the Deployment and this keeps working
-      nodePort: 30080   # reachable at http://192.168.50.10:30080 from the host
+      nodePort: 30080   # reachable at http://192.168.56.10:30080 from the host

@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Get the 3-node Hyper-V lab recording-ready for CKA Course 4 / Module 3
+    Get the 3-node VirtualBox lab recording-ready for CKA Course 4 / Module 3
     (Admission Controls, Resource Limits, and Governance).
 
 .DESCRIPTION
@@ -79,8 +79,8 @@
 
 .NOTES
     Author:  Tim Warner | CKA lab (control1, worker1, worker2)
-    Run as:  Administrator PowerShell 7+, from C:\github\ps-cka\src\cka-lab
-             (Hyper-V cmdlets require elevation, every time, no exceptions)
+    Run as:  PowerShell 7+, from C:\github\ps-cka\src\cka-lab
+             (VirtualBox cmdlets require elevation, every time, no exceptions)
     Pairs with: exercise-files\course-04-rbac-admission\m03-admission-controls\
     Exit codes: 0 = recording-ready, 1 = a gate failed (read the [ERROR] lines)
 
@@ -96,7 +96,6 @@
 #>
 
 #Requires -Version 7.0
-#Requires -RunAsAdministrator
 
 [CmdletBinding(SupportsShouldProcess)]
 param(
@@ -626,7 +625,7 @@ if ($apiProbe -match '__NOCLUSTER__' -or $apiProbe -notmatch 'ok') {
     vagrant ssh $Node -c @'
 set -euo pipefail
 sudo kubeadm init \
-  --apiserver-advertise-address=192.168.50.10 \
+  --apiserver-advertise-address=192.168.56.10 \
   --pod-network-cidr=192.168.0.0/16
 mkdir -p "$HOME/.kube"
 sudo cp -f /etc/kubernetes/admin.conf "$HOME/.kube/config"
@@ -668,7 +667,7 @@ if ($nodesReady) {
     Write-Success 'All 3 nodes report Ready'
 }
 else {
-    # KNOWN LAB GOTCHA: restoring a Hyper-V checkpoint invalidates Calico's CNI
+    # KNOWN LAB GOTCHA: restoring a VirtualBox snapshot invalidates Calico's CNI
     # token, so new pods fail with "calico ... ClusterInformation: Unauthorized"
     # and nodes sit NotReady until calico-node is bounced. That matters double
     # in this module: gate 7 needs a Pod to actually reach Ready.

@@ -13,7 +13,7 @@
 | File | What it is |
 | --- | --- |
 | [`m01-linux-host-prep-slides.pdf`](m01-linux-host-prep-slides.pdf) | Slide deck (PDF) for this module. |
-| [`c02-m01-demo-runbook.md`](c02-m01-demo-runbook.md) | Recording runbook: verify-first host-prep demo against the Hyper-V Vagrant lab. |
+| [`c02-m01-demo-runbook.md`](c02-m01-demo-runbook.md) | Recording runbook: verify-first host-prep demo against the VirtualBox Vagrant lab. |
 
 Every manifest here is built to run on a standard cluster (1 control-plane + 2 workers) at Kubernetes **v1.35**, the exam topology.
 
@@ -23,5 +23,5 @@ Every manifest here is built to run on a standard cluster (1 control-plane + 2 w
 
 Practice every demo on your own cluster. The lab environment lives in [`src/cka-lab/`](../../../src/cka-lab/) with the exam-shaped lab:
 
-- **Hyper-V + Vagrant:** three real Ubuntu VMs (`control1`, `worker1`, `worker2`) running kubeadm-built Kubernetes v1.35 with Calico, for node-level break/fix drills.
+- **VirtualBox + Vagrant:** three real Ubuntu VMs (`control1`, `worker1`, `worker2`) running kubeadm-built Kubernetes v1.35 with Calico, for node-level break/fix drills.
 - Bring it up with `Start-CkaLab.ps1`, check it with `Get-CkaLabStatus.ps1`, and snapshot before risky steps with `Save-CkaSnapshot.ps1`.

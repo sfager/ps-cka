@@ -13,7 +13,7 @@ This is Tim Warner's **Certified Kubernetes Administrator (CKA) v1.35 Skill Path
 - `exercise-files/K8S/` -- Reference book directories (Bayfield, Muschko, Qin, Sachdeva, etc.). Tracked as `.gitkeep` stubs; PDFs are pulled in locally and not committed.
 - `docs/` -- Pluralsight per-course download pointers plus standalone lab diagrams. Each `*-exercise-files.md` is the single Markdown file Pluralsight serves as a course's "Exercise Files" download; it points learners back to the GitHub repo for everything real (manifests, lab scripts, runbooks). One per recorded course: `k8s-foundations-` (C1), `installing-clusters-kubeadm-` (C2), `rbac-admission-controls-` (C4). Treat as learner-facing copy: tone, badges, and link targets all matter. The `diagram-*.html` files are self-contained Mermaid lab diagrams.
 - `scripts/` -- Host-side PowerShell wrappers for the Course 2 Vagrant lab (`c02-vagrant.ps1`, `c02-snapshots.ps1`). Thin convenience shims; the real lab tooling is in `src/cka-lab/`.
-- `src/cka-lab/` -- The lab environment (Hyper-V Vagrant lab). See `src/cka-lab/CLAUDE.md` for internal architecture.
+- `src/cka-lab/` -- The lab environment (VirtualBox Vagrant lab). See `src/cka-lab/CLAUDE.md` for internal architecture.
 - `cka-cert-buddy/` -- **Separate** GitHub Copilot agent workspace for CKA practice scenarios, labs, and study plans. Primary runtime is GitHub Copilot Chat, not Claude Code. Has its own `cka-cert-buddy/CLAUDE.md` with authoring rules. Do not duplicate the lab-runner code here.
 - `dev/` -- Recording-only assets: per-module demo runbooks for Course 1 (`m01-` and `m03-demo-runbook.md`; there is no `m02-` runbook on disk). `dev/archive/` holds superseded drafts and one-shot helper scripts, both gitignored. Nothing in `dev/` ships to learners.
 - `reference/` -- **Gitignored.** Tim's local strategic reference: official CKA candidate handbook + curriculum PDFs/MD, LLM research outputs (`cka-research-{chatgpt,claude,gemini}.md`), `tim-proposed-skill-path.md`, working module decks. Read it for context, but do not author against it as if it were repo content.
@@ -25,7 +25,7 @@ This is Tim Warner's **Certified Kubernetes Administrator (CKA) v1.35 Skill Path
 This is a **public** repo at `timothywarner-org/ps-cka` (note: the org, not the personal `timothywarner` account -- all repo URLs use `timothywarner-org/ps-cka`).
 
 - **No Pluralsight proprietary work product, ever.** Raw slide decks (`.pptx`/`.potx`/`.ppt`), course outlines (`.docx`/`.doc`), full slide-plus-speaker-notes markdown extracts, and internal audit/QA reports must never be committed. `.gitignore` blocks these file types and `.github/workflows/validate.yml` fails the build if any are tracked. Share **PDF exports** of decks if learners need a visual, never the source.
-- **No Hyper-V/VM binaries.** `.vhd`/`.vhdx`/`.avhdx`/`.vmcx`/`.iso`/`.box` etc. are gitignored. Only the lab scripts, Vagrantfile, and configs that BUILD the lab belong here.
+- **No VirtualBox/VM binaries.** `.vhd`/`.vhdx`/`.avhdx`/`.vmcx`/`.iso`/`.box` etc. are gitignored. Only the lab scripts, Vagrantfile, and configs that BUILD the lab belong here.
 - **Canonical authoring hub:** a local Dropbox folder outside this repo, `<AUTHORING_HUB>/CKA-Skill-Path/course-NN-*` (machine-local path, deliberately not recorded here because this repo is public). Shipped runbooks, decks, outlines, and demo scripts are kept there. When populating the repo, copy learner-facing assets (scripts, manifests, runbooks, diagrams) and leave decks/outlines/internal reports behind. **Authority = what was actually recorded** (verify against the demo runbook and the on-rails lab driver), not a later `demos.zip` repackaging.
 - **When a new PPTX or proprietary file shows up:** purge it from the working tree AND from git history (`git filter-repo`), then force-push. A prior cleanup removed tracked decks/outlines and shrank `.git` from 6.8 GB to ~1.4 MB. The repo has forks, so treat any leaked file as already exposed.
 
@@ -57,19 +57,19 @@ The lab lives under `src/cka-lab/`.
 (`kind-up.ps1`, `kind-multi-up.ps1`, `Start-Tutorial.ps1`, `lib/tutorials.ps1`,
 `TUTORIAL-KIND.md`, `configs/*.yaml`). Those files were removed in `b9f37a6`
 and the docs that described them were corrected on 2026-08-22. Courses 2, 3,
-and 4 were all recorded against the Hyper-V Vagrant lab. Do not reintroduce
+and 4 were all recorded against the VirtualBox Vagrant lab. Do not reintroduce
 KIND instructions unless the scripts come back with them.
 
-### Exam-shaped path -- Hyper-V Vagrant lab
+### Exam-shaped path -- VirtualBox Vagrant lab
 
-Three Ubuntu 22.04 VMs (`control1`, `worker1`, `worker2`) with 2 GB / 2 vCPU each, kubeadm v1.35 prereqs pre-installed, static IPs on the `CKA-NAT` Hyper-V switch (`192.168.50.0/24`). Stops before `kubeadm init` so the learner bootstraps the cluster from scratch. Native Hyper-V checkpoints provide the snapshot/restore practice loop. Used primarily for Course 2 (kubeadm install) and any scenario that needs real systemd, a real package manager, or node-level break/fix drills.
+Three Ubuntu 22.04 VMs (`control1`, `worker1`, `worker2`) with 2 GB / 2 vCPU each, kubeadm v1.35 prereqs pre-installed, static IPs on the `192.168.56.0/24` VirtualBox private network (`192.168.56.0/24`). Stops before `kubeadm init` so the learner bootstraps the cluster from scratch. Native VirtualBox checkpoints provide the snapshot/restore practice loop. Used primarily for Course 2 (kubeadm install) and any scenario that needs real systemd, a real package manager, or node-level break/fix drills.
 
-- Learner walkthrough: `src/cka-lab/TUTORIAL-HYPERV.md`
+- Learner walkthrough: `src/cka-lab/TUTORIAL-VIRTUALBOX.md`
 - Reliability features: atomic snapshot/restore, self-sufficient `join_worker.sh`, pinned Calico + kubeadm versions, NodePort preflight, tutorial cleanup on Ctrl-C.
 
 Target Kubernetes version for both paths: **v1.35** (exam-aligned).
 
-**Lab controls (plain-English, Verb-Noun).** The Hyper-V Vagrant lab is driven by clearly-named scripts flat at `src/cka-lab/` -- `Start-CkaLab`, `Stop-CkaLab`, `Save-CkaSnapshot`, `Restore-CkaSnapshot`, `Get-CkaLabStatus`, `Get-CkaConnectionInfo`, `Test-CkaLabReady`, plus Course-3-specific `Build-M02UpgradeLab`, `Invoke-M02Upgrade`, `Invoke-M03Lab`, `Invoke-KubeletFlagRepair`. Node names are **`control1` / `worker1` / `worker2`**, single-sourced in `lib/CkaLab.ps1` (`Get-CkaLabVMs`/`Get-CkaLabNodes`). The Vagrantfile K8s version is parameterized via `$env:CKA_K8S_MINOR` (default `1.35`) so M02 can start at v1.34 and upgrade on camera. Recording workflow: `src/cka-lab/RECORDING-WORKFLOW.md`.
+**Lab controls (plain-English, Verb-Noun).** The VirtualBox Vagrant lab is driven by clearly-named scripts flat at `src/cka-lab/` -- `Start-CkaLab`, `Stop-CkaLab`, `Save-CkaSnapshot`, `Restore-CkaSnapshot`, `Get-CkaLabStatus`, `Get-CkaConnectionInfo`, `Test-CkaLabReady`, plus Course-3-specific `Build-M02UpgradeLab`, `Invoke-M02Upgrade`, `Invoke-M03Lab`, `Invoke-KubeletFlagRepair`. Node names are **`control1` / `worker1` / `worker2`**, single-sourced in `lib/CkaLab.ps1` (`Get-CkaLabVMs`/`Get-CkaLabNodes`). The Vagrantfile K8s version is parameterized via `$env:CKA_K8S_MINOR` (default `1.35`) so M02 can start at v1.34 and upgrade on camera. Recording workflow: `src/cka-lab/RECORDING-WORKFLOW.md`.
 
 ## Key Conventions
 
@@ -98,7 +98,7 @@ Exercise files are Kubernetes YAML manifests, shell scripts, and Vagrant configs
 1. Place them in the correct `course-NN/mNN-module/` directory.
 2. Use descriptive filenames matching the demo scenario (e.g., `broken-deployment.yaml`, `networkpolicy-deny-all.yaml`).
 3. Include comments linking to CKA exam objectives where relevant.
-4. Ensure manifests work on the Hyper-V Vagrant lab at Kubernetes v1.35.
+4. Ensure manifests work on the VirtualBox Vagrant lab at Kubernetes v1.35.
 
 ## Per-Module Demo Runbooks
 
@@ -208,7 +208,7 @@ change in one line, and never silently edit a deck to match an outline.
 
 ### 11. Environment constraints to state plainly, not work around
 
-- Hyper-V and Vagrant require an **elevated** shell. Remote sessions here are
+- VirtualBox and Vagrant require an **elevated** shell. Remote sessions here are
   NOT elevated, so lab boot is always Tim's action. Say so; do not pretend.
 - This authoring sandbox blocks container registries and `dl.k8s.io`, so no
   substitute cluster can be built to test against. When Tim's VMs are off,
@@ -223,7 +223,7 @@ Set in Course 2 and used ever since. Confirmed 2026-08-16 by counting the
 shipped exercise files: 14 `calico-node`, 9 `tigera-operator`, 7 `calico-system`,
 **zero** `kube-flannel`.
 
-- **Nodes:** control1 / worker1 / worker2 at `192.168.50.10` / `.11` / `.12`,
+- **Nodes:** control1 / worker1 / worker2 at `192.168.56.10` / `.11` / `.12`,
   Ubuntu 22.04, Kubernetes **v1.35**, containerd.
 - **CNI: Calico**, installed via the **Tigera operator**, manifests pinned to
   **v3.29.1** (`tigera-operator.yaml` then `custom-resources.yaml`). Namespaces
@@ -234,7 +234,7 @@ shipped exercise files: 14 `calico-node`, 9 `tigera-operator`, 7 `calico-system`
   other value silently contradicts a recorded module.
 - **kubeadm init is declarative** in this course — `kubeadm config print
   init-defaults > init.yaml`, edit, `kubeadm init --config init.yaml` (C02 M02).
-- **Known gotcha:** a Hyper-V checkpoint restore invalidates Calico's CNI token;
+- **Known gotcha:** a VirtualBox checkpoint restore invalidates Calico's CNI token;
   nodes sit NotReady until `kubectl -n calico-system rollout restart
   ds/calico-node`. Every bring-up script must heal this before running workloads.
 - **`src/cka-lab/bootstrap_cp.sh` was converted to Calico** (2026-08-22). It now

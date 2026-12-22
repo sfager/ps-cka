@@ -2,7 +2,7 @@
 
 **Target runtime:** 12-13 min on camera (4 demo beats, one per learning objective)
 **Environment:** your host terminal for **standard SSH**; everything else runs on `control1`. kubectl v1.35.
-**Lab:** the **Hyper-V Vagrant real-VM cluster** = **1 control plane + 2 workers**, K8s v1.35. VMs: `control1` (192.168.50.10), `worker1` (192.168.50.11), `worker2` (192.168.50.12). Boot it with the Course 3 controls (`.\Start-CkaLab.ps1` from `src\cka-lab\course-03-lifecycle-upgrades`), then SSH in from any terminal: `ssh vagrant@192.168.50.10` (password `vagrant`).
+**Lab:** the **VirtualBox Vagrant real-VM cluster** = **1 control plane + 2 workers**, K8s v1.35. VMs: `control1` (192.168.56.10), `worker1` (192.168.56.11), `worker2` (192.168.56.12). Boot it with the Course 3 controls (`.\Start-CkaLab.ps1` from `src\cka-lab\course-03-lifecycle-upgrades`), then SSH in from any terminal: `ssh vagrant@192.168.56.10` (password `vagrant`).
 **Authoritative demo commands:** `commands.sh` (this folder) -- copy-paste, in demo order, byte-identical to the deck code slides.
 **Last verified: 2026-06-21**
 
@@ -25,7 +25,7 @@ For PowerShell learners crossing over. The talk track drops these analogies inli
 | `sudo <cmd>` | "Run as administrator" / elevation | run with admin rights |
 | `curl -L ... \| tar xz` | `Invoke-WebRequest` + `Expand-Archive` | download and unpack |
 | `sed -i 's#old#new#' f` | `(Get-Content f) -replace ... \| Set-Content` | find-and-replace in a file |
-| `ssh vagrant@192.168.50.10` | `Enter-PSSession` / SSH into a box | open a shell on control1 |
+| `ssh vagrant@192.168.56.10` | `Enter-PSSession` / SSH into a box | open a shell on control1 |
 
 ---
 
@@ -38,7 +38,7 @@ For PowerShell learners crossing over. The talk track drops these analogies inli
 #      .\Save-CkaSnapshot.ps1 m01-cluster-ready # clean restore point for re-records
 
 # 1) SSH into control1 with standard SSH (from any terminal), confirm three nodes Ready.
-ssh vagrant@192.168.50.10               # password: vagrant
+ssh vagrant@192.168.56.10               # password: vagrant
 kubectl get nodes                       # expect control1 + worker1 + worker2, all Ready
 
 # 2) Stage etcdctl + etcdutl on control1 so the demo matches the deck.

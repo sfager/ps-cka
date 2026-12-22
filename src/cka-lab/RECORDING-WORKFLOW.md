@@ -1,12 +1,12 @@
 # CKA Lab -- Recording Workflow
 
-The lab is a single Hyper-V + Vagrant 3-node cluster (**control1**, **worker1**,
+The lab is a single VirtualBox + Vagrant 3-node cluster (**control1**, **worker1**,
 **worker2**), driven by the **plain-English scripts** in this folder so you always
 know which one to run.
 
 ## How to run
 
-Open an **Administrator PowerShell 7** window, then:
+Open an **PowerShell 7** window, then:
 
 ```powershell
 cd C:\github\ps-cka\src\cka-lab
@@ -63,7 +63,7 @@ environment-variable dance:
 #     then checkpoints all 3 as 'm02-pre-upgrade')
 
 #    Pin a specific 1.34 patch if 1.34.6-1.1 is gone. Confirm what's available:
-#      ssh vagrant@192.168.50.10 "apt-cache madison kubeadm | head"
+#      ssh vagrant@192.168.56.10 "apt-cache madison kubeadm | head"
 #    then:  .\Build-M02UpgradeLab.ps1 -PackageVersion 1.34.7-1.1
 
 # 2) Record the kubeadm upgrade (v1.34 -> v1.35). The cluster now sits at v1.35,
@@ -108,7 +108,7 @@ by phase. Same harness as `Invoke-M02Upgrade.ps1`.
 ## Housekeeping -- clearing checkpoint cruft after a recording sprint
 
 The re-record loop is generous with checkpoints. Every M02 take drops
-`m02-after-control1` / `m02-after-worker1`, and Hyper-V lets duplicate names pile
+`m02-after-control1` / `m02-after-worker1`, and VirtualBox lets duplicate names pile
 up, each with its own differencing disk (`.avhdx`). When you are done recording,
 clear the pile but keep the VMs and your save points:
 

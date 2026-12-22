@@ -2,7 +2,7 @@
 
 **Target runtime:** 12-14 min on camera
 **Environment:** Admin pwsh 7 on Windows 11 → `vagrant ssh control1` (Ubuntu 22.04)
-**Lab:** **Hyper-V + Vagrant** — `src/cka-lab` with control1, worker1, worker2 on `192.168.50.10/.11/.12`
+**Lab:** **VirtualBox + Vagrant** — `src/cka-lab` with control1, worker1, worker2 on `192.168.56.10/.11/.12`
 **Starting state:** `m03-start` snapshot from Module 2 (control plane up, both workers joined, every node NotReady, CoreDNS Pending).
 **Authoritative command source:** Deck slide 11 (YAML two-liner + DNS smoke test), slide 12 (Helm sidebar, if present), slide 13 (diagnostic ladder).
 **Validator:** Six-point cluster validation checklist (slides 8 + 9) run end-to-end on camera.
@@ -10,7 +10,7 @@
 
 > **YAML-first, with Helm as the production sidebar.** The CKA exam still tests `kubectl create -f` against the upstream Calico/Tigera manifests far more often than it tests Helm. So on camera, the primary command path is **two `kubectl create -f` lines** -- the same two lines the exam expects. Helm gets a focused 60-second sidebar showing the production-grade alternative (operator-managed, version-pinned, upgradeable cleanly), because v1.35 added Helm/Kustomize as a curriculum objective. **Slide 11 is the YAML command source. Slide 12 (if present) covers Helm.**
 
-> **Lab path reminder:** This module uses the **Vagrant / Hyper-V** lab. The Verb-Noun scripts at `src/cka-lab/` (`Start-CkaLab`, `Get-CkaLabStatus`, `Save-CkaSnapshot`, `Restore-CkaSnapshot`, `Get-CkaConnectionInfo`) are the Vagrant entry points. The `kind-*.ps1` scripts are for Course 1 only.
+> **Lab path reminder:** This module uses the **Vagrant / VirtualBox** lab. The Verb-Noun scripts at `src/cka-lab/` (`Start-CkaLab`, `Get-CkaLabStatus`, `Save-CkaSnapshot`, `Restore-CkaSnapshot`, `Get-CkaConnectionInfo`) are the Vagrant entry points. The `kind-*.ps1` scripts are for Course 1 only.
 
 > **Course 2 design principle:** No `Start-TutorialMXX` wrapper. You type every command on the real Linux shell. That is the pedagogical bet for this whole course — and the break-and-fix exercise is the entire reason the course exists.
 
@@ -269,9 +269,9 @@ kubectl get pods -n calico-system -o wide
 ```
 NAME                            READY   STATUS    RESTARTS   AGE   IP              NODE       NOMINATED NODE   READINESS GATES
 calico-kube-controllers-...     1/1     Running   0          90s   192.168.x.x     worker1    <none>           <none>
-calico-node-...                 1/1     Running   0          90s   192.168.50.10   control1   <none>           <none>
-calico-node-...                 1/1     Running   0          90s   192.168.50.11   worker1    <none>           <none>
-calico-node-...                 1/1     Running   0          90s   192.168.50.12   worker2    <none>           <none>
+calico-node-...                 1/1     Running   0          90s   192.168.56.10   control1   <none>           <none>
+calico-node-...                 1/1     Running   0          90s   192.168.56.11   worker1    <none>           <none>
+calico-node-...                 1/1     Running   0          90s   192.168.56.12   worker2    <none>           <none>
 ```
 
 **Optional pod you may also see (don't panic if absent):** a `calico-typha-...` pod. Typha is a fan-in proxy between calico-node pods and the API server that scales the watch load; the Tigera operator deploys it conditionally based on cluster size and the `Installation` CR's `typhaDeployment` spec. On a 3-node lab it commonly does **not** deploy — that's expected, not a defect.
@@ -359,11 +359,11 @@ kubectl cluster-info
 **Expected:**
 
 ```
-Kubernetes control plane is running at https://192.168.50.10:6443
-CoreDNS is running at https://192.168.50.10:6443/api/v1/namespaces/kube-system/services/kube-dns:dns/proxy
+Kubernetes control plane is running at https://192.168.56.10:6443
+CoreDNS is running at https://192.168.56.10:6443/api/v1/namespaces/kube-system/services/kube-dns:dns/proxy
 ```
 
-**Pass criteria:** Both URLs print and both show **`192.168.50.10:6443`** — that's the `controlPlaneEndpoint` you set in Module 2's `init.yaml` paying off right here. In Course 3 we swap this IP for a DNS name pointing at HAProxy in front of three control-plane nodes; the cert SANs we pinned in M02 (`192.168.50.10` and `10.96.0.1`) make that swap a config edit, not a five-hour certificate reissue. **If this line printed bare `kubernetes.default.svc` or empty,** `controlPlaneEndpoint` was missing from `init.yaml` and Course 3's HA pivot will cost you that reissue.
+**Pass criteria:** Both URLs print and both show **`192.168.56.10:6443`** — that's the `controlPlaneEndpoint` you set in Module 2's `init.yaml` paying off right here. In Course 3 we swap this IP for a DNS name pointing at HAProxy in front of three control-plane nodes; the cert SANs we pinned in M02 (`192.168.56.10` and `10.96.0.1`) make that swap a config edit, not a five-hour certificate reissue. **If this line printed bare `kubernetes.default.svc` or empty,** `controlPlaneEndpoint` was missing from `init.yaml` and Course 3's HA pivot will cost you that reissue.
 
 #### Check 5 - No stuck pods anywhere in the cluster
 
@@ -691,9 +691,9 @@ kubectl get svc nginx
 ```bash
 NODEPORT=$(kubectl get svc nginx -o jsonpath='{.spec.ports[0].nodePort}')
 echo "NodePort is $NODEPORT"
-curl -sI http://192.168.50.10:$NODEPORT | head -1
-curl -sI http://192.168.50.11:$NODEPORT | head -1
-curl -sI http://192.168.50.12:$NODEPORT | head -1
+curl -sI http://192.168.56.10:$NODEPORT | head -1
+curl -sI http://192.168.56.11:$NODEPORT | head -1
+curl -sI http://192.168.56.12:$NODEPORT | head -1
 ```
 
 **Expected:** three `HTTP/1.1 200 OK` responses. **One NodePort, every node responds — that's kube-proxy's load-balancing at work.**
@@ -724,7 +724,7 @@ exit
 
 **Snapshot narration (verbatim):**
 
-> "Atomic Hyper-V checkpoint across all three VMs, named `m04-start`. **This is the finish line for Course 2.** Three nodes Ready, CNI installed, CoreDNS resolving, troubleshooting ladder rehearsed. Course 3 picks up from here when we replace this single control plane with three control planes behind a load balancer."
+> "Atomic VirtualBox checkpoint across all three VMs, named `m04-start`. **This is the finish line for Course 2.** Three nodes Ready, CNI installed, CoreDNS resolving, troubleshooting ladder rehearsed. Course 3 picks up from here when we replace this single control plane with three control planes behind a load balancer."
 
 ### Slide 15 — Globomantics checkout (~30 sec)
 

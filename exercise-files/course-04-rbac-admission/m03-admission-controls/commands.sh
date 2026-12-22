@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # =====================================================================
 # CKA Course 4 / Module 3 -- Admission Controls, Limits, and Governance
-# Substrate: Hyper-V Vagrant real-VM cluster (1 CP + 2 workers).
+# Substrate: VirtualBox Vagrant real-VM cluster (1 CP + 2 workers).
 # Run these ON control1, reached over standard SSH from any terminal:
-#     ssh vagrant@192.168.50.10   (password: vagrant)
+#     ssh vagrant@192.168.56.10   (password: vagrant)
 #
 # PREREQUISITE: ../setup-contexts.sh has run once.
 #

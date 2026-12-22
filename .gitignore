@@ -27,6 +27,8 @@ src/cka-lab/baseline-exports/
 *.vmrs
 *.vsv
 *.vmdk
+*.vdi
+*.ovf
 *.ova
 *.iso
 *.box

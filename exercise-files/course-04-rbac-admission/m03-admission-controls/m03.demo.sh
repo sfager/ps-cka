@@ -89,7 +89,7 @@
 #  WHERE IT RUNS
 #  -------------
 #  On control1, over standard SSH from any terminal:
-#      ssh vagrant@192.168.50.10        (password: vagrant)
+#      ssh vagrant@192.168.56.10        (password: vagrant)
 #
 #  PREREQUISITE: ../setup-contexts.sh has run once.
 #

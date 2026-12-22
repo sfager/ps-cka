@@ -5,7 +5,7 @@
 #   cd C:\github\ps-cka\src\cka-lab
 #
 # `vagrant snapshot` applies to every VM in the Vagrantfile atomically
-# (control1, worker1, worker2). On Hyper-V each one becomes a per-VM checkpoint.
+# (control1, worker1, worker2). On VirtualBox each one becomes a per-VM checkpoint.
 
 
 # --- SAVE ----------------------------------------------------------------

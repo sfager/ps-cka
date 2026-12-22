@@ -4,11 +4,11 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Scope of This File
 
-When users want to **DO** things (run the lab, drive a snapshot/restore loop, practice the exam workflow), point them at `TUTORIAL-HYPERV.md` (hands-on walkthrough) or `RECORDING-WORKFLOW.md` (per-module recording loop). When users want to **UNDERSTAND or MODIFY** the code, this CLAUDE.md is the entry point -- it explains architecture, invariants, and the patterns you must preserve when editing.
+When users want to **DO** things (run the lab, drive a snapshot/restore loop, practice the exam workflow), point them at `TUTORIAL-VIRTUALBOX.md` (hands-on walkthrough) or `RECORDING-WORKFLOW.md` (per-module recording loop). When users want to **UNDERSTAND or MODIFY** the code, this CLAUDE.md is the entry point -- it explains architecture, invariants, and the patterns you must preserve when editing.
 
 ## What This Is
 
-CKA (Certified Kubernetes Administrator) lab environment for Tim Warner's Pluralsight training content. **Hyper-V + Vagrant only** -- three Ubuntu 22.04 VMs with real kubeadm v1.35, systemd, apt, and a snapshot-and-rollback practice loop. There is no Docker-based/KIND path; an earlier KIND-based lab was retired because it doesn't teach real `kubeadm init`/CNI-install muscle memory, which the CKA exam demands.
+CKA (Certified Kubernetes Administrator) lab environment for Tim Warner's Pluralsight training content. **VirtualBox + Vagrant only** -- three Ubuntu 22.04 VMs with real kubeadm v1.35, systemd, apt, and a snapshot-and-rollback practice loop. There is no Docker-based/KIND path; an earlier KIND-based lab was retired because it doesn't teach real `kubeadm init`/CNI-install muscle memory, which the CKA exam demands.
 
 ## Repository Layout
 
@@ -16,16 +16,16 @@ CKA (Certified Kubernetes Administrator) lab environment for Tim Warner's Plural
 cka-lab/
 ├── README.md                  # Landing page
 ├── CLAUDE.md                  # This file -- code/architecture guidance
-├── TUTORIAL-HYPERV.md         # Hands-on walkthrough + practice loop
+├── TUTORIAL-VIRTUALBOX.md         # Hands-on walkthrough + practice loop
 ├── RECORDING-WORKFLOW.md      # Per-module recording loop (snapshot/restore, on-rails demos)
 │
 ├── Start-CkaLab.ps1           # Entry point: boot all 3 VMs (no re-provision)
 ├── Stop-CkaLab.ps1            # Entry point: graceful halt of all 3 VMs
-├── Get-CkaLabStatus.ps1       # Read-only: report Hyper-V VM state, optional teardown prompt
+├── Get-CkaLabStatus.ps1       # Read-only: report VirtualBox VM state, optional teardown prompt
 ├── Get-CkaConnectionInfo.ps1  # Connection table with live UP/DOWN status
 ├── Test-CkaLabReady.ps1       # Health check across all 3 VMs via stdin pipe
-├── Save-CkaSnapshot.ps1       # Hyper-V checkpoint: save all 3 VMs (atomic)
-├── Restore-CkaSnapshot.ps1    # Hyper-V checkpoint: restore all 3 VMs (atomic)
+├── Save-CkaSnapshot.ps1       # VirtualBox checkpoint: save all 3 VMs (atomic)
+├── Restore-CkaSnapshot.ps1    # VirtualBox checkpoint: restore all 3 VMs (atomic)
 ├── Remove-CkaSnapshot.ps1     # Inventory/prune checkpoint cruft
 │
 ├── Build-M02UpgradeLab.ps1    # Rebuild the 3 VMs clean at v1.34, auto-snapshot for the M02 upgrade demo
@@ -37,11 +37,11 @@ cka-lab/
 │   ├── CkaLab.ps1             # Shared module (output helpers, lab topology, UTF-8/PATH setup, host info)
 │   └── validate-node.sh       # Node-level health checks (piped over stdin)
 │
-├── Vagrantfile                # 3-VM Hyper-V cluster (control1/worker1/worker2)
+├── Vagrantfile                # 3-VM VirtualBox cluster (control1/worker1/worker2)
 ├── bootstrap_cp.sh            # kubeadm init for Vagrant control plane
 ├── join_worker.sh             # Self-sufficient worker join (fetches fresh token)
 ├── join_worker.sh.template    # Legacy template (preserved)
-├── create-nat-switch.ps1      # Creates CKA-NAT switch with preflight checks
+├── private_network            # Managed by Vagrant and the VirtualBox host-only adapter
 │
 ├── archive/                   # Stale scripts (legacy multi-action snapshot.ps1)
 └── docs/                      # Architecture diagrams
@@ -62,9 +62,9 @@ There is no `$Script:CkaLabRoot`. Scripts use `$PSScriptRoot` or `Join-Path $PSS
 
 All entry-point scripts live flat at the repo root (`src/cka-lab/`) -- there is no course-specific subfolder duplicating the engine. If a course needs a specialized demo (e.g. the Module 2 upgrade walkthrough), it's a new `Invoke-*.ps1` at the root, not a copy of the whole engine.
 
-### Vagrant / Hyper-V Path
+### Vagrant / VirtualBox Path
 
-`Vagrantfile` provisions 3 Ubuntu 22.04 VMs (control1, worker1, worker2) on a dedicated NAT switch (`CKA-NAT`, 192.168.50.0/24) with static IPs. Key design points to preserve:
+`Vagrantfile` provisions 3 Ubuntu 22.04 VMs (control1, worker1, worker2) on a dedicated VirtualBox host-only/private network (`192.168.56.0/24`) with static IPs. Key design points to preserve:
 
 - **Interface picker in provisioning**: the script prefers `eth0` and explicitly excludes `docker*`, `cni*`, `veth*`, `virbr*`, `br-*`, `flannel*`, `cali*`. Previously a naive "first non-loopback" pick could grab a cluster-internal interface after a previous test run.
 - **`netplan try --timeout 30`**: netplan is applied with auto-revert so a misconfig that breaks SSH rolls back automatically instead of bricking the VM.
@@ -73,9 +73,7 @@ All entry-point scripts live flat at the repo root (`src/cka-lab/`) -- there is 
 - **No password logging**: the `vagrant` user's password is set via a method that doesn't echo to `/var/log/cka-provision.log`.
 - **`bootstrap_cp.sh` hardening**: `set -euo pipefail`; Calico pinned to `v3.29.1`, installed via the Tigera operator on pod CIDR `192.168.0.0/16` to match C02 M03 and every recorded module since; a comment block at the top documents how to swap in another CNI.
 
-`join_worker.sh` is **self-sufficient** -- it SSHes to control1 at 192.168.50.10, pulls a fresh `kubeadm token create --print-join-command`, and runs the join locally. The old static template is preserved at `join_worker.sh.template` for comparison.
-
-`create-nat-switch.ps1` uses exact-match (`Get-NetAdapter -Name "vEthernet ($SwitchName)"`) instead of `-like` to avoid matching `vEthernet (WSL)` or other lookalikes, and preflights for a /24 collision on 192.168.50.0/24 before touching Hyper-V.
+`join_worker.sh` is **self-sufficient** -- it SSHes to control1 at 192.168.56.10, pulls a fresh `kubeadm token create --print-join-command`, and runs the join locally. The old static template is preserved at `join_worker.sh.template` for comparison.
 
 ### Snapshot / Restore Atomicity
 
@@ -102,12 +100,12 @@ This matters because `vagrant ssh -c "<long inlined script>"` has argv-length li
 
 ## Safety Headers
 
-- All Hyper-V PowerShell scripts carry `#Requires -RunAsAdministrator`. Hyper-V cmdlets fail confusingly without elevation; this fails clearly.
+- VirtualBox and Vagrant must be installed and available to the user running the scripts. Administrative elevation is not required by the VirtualBox path.
 - `Get-CkaConnectionInfo.ps1` carries `#Requires -Version 7.0` (uses PS7 formatting/operators).
 
 ## Naming Conventions
 
-Node names are deterministic and single-sourced in `lib/CkaLab.ps1` (`Get-CkaLabVMs` / `Get-CkaLabNodes`): **`control1` / `worker1` / `worker2`**, with static IPs `192.168.50.10` / `.11` / `.12`. If a node is ever renamed or added, change it in `lib/CkaLab.ps1` and nowhere else.
+Node names are deterministic and single-sourced in `lib/CkaLab.ps1` (`Get-CkaLabVMs` / `Get-CkaLabNodes`): **`control1` / `worker1` / `worker2`**, with static IPs `192.168.56.10` / `.11` / `.12`. If a node is ever renamed or added, change it in `lib/CkaLab.ps1` and nowhere else.
 
 Every entry-point script uses PowerShell **Verb-Noun** naming (`Start-CkaLab.ps1`, `Save-CkaSnapshot.ps1`, `Invoke-M02Upgrade.ps1`) so the script's action is legible without opening it. This is a deliberate muscle-memory convention -- don't introduce a differently-shaped name (e.g. `cka-up.ps1`) for a new entry point.
 
@@ -117,4 +115,4 @@ Every entry-point script uses PowerShell **Verb-Noun** naming (`Start-CkaLab.ps1
 - Kubernetes version target: v1.35
 - `.gitignore` excludes `*.deb`, `*.zip`, `temp/`, `.vagrant/`
 - `bootstrap_cp.sh` auto-detects the CP IP via `hostname -I` (DHCP-compatible)
-- Vagrant VMs: 2 CPU / 2 GB RAM each, static IPs on `CKA-NAT`, checkpoints enabled
+- Vagrant VMs: 2 CPU / 2 GB RAM each, static IPs on the VirtualBox private network, snapshots supported

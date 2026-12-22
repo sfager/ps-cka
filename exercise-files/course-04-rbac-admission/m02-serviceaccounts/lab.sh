@@ -7,9 +7,9 @@
 #     ./lab.sh jwt        decode the Pod's projected token    (ON CAMERA, Demo 3)
 #     ./lab.sh verify     walk the whole module, exit 0 or 1  (off camera)
 #
-# Substrate: Hyper-V Vagrant cluster (control1 + worker1 + worker2),
+# Substrate: VirtualBox Vagrant cluster (control1 + worker1 + worker2),
 #            Ubuntu 22.04, Kubernetes v1.35, containerd, Calico.
-#            ssh vagrant@192.168.50.10   (password: vagrant)
+#            ssh vagrant@192.168.56.10   (password: vagrant)
 #
 # NO jq ANYWHERE. jq is NOT installed on a stock Ubuntu 22.04 server and
 # kubeadm does not pull it in -- verified on all three nodes. Every JSON

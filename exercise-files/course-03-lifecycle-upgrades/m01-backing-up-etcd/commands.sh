@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # =====================================================================
 # CKA Course 3 / Module 1 -- Backing Up etcd : canonical demo commands
-# Substrate: Hyper-V Vagrant real-VM cluster (1 CP + 2 workers).
+# Substrate: VirtualBox Vagrant real-VM cluster (1 CP + 2 workers).
 # Run these ON control1, reached over standard SSH from any terminal:
-#     ssh vagrant@192.168.50.10   (password: vagrant)
+#     ssh vagrant@192.168.56.10   (password: vagrant)
 # Verified live on control1 2026-06-21: etcd 3.6 keeps `snapshot save` in etcdctl, but
 # `snapshot status` and `snapshot restore` moved to etcdutl.
 # These commands are byte-identical to the deck code slides + runbook.

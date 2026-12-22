@@ -15,11 +15,10 @@
 
 .NOTES
     Author: Tim Warner | CKA lab (control1, worker1, worker2)
-    Run as: Administrator PowerShell 7+, from C:\github\ps-cka\src\cka-lab
+    Run as: PowerShell 7+, from C:\github\ps-cka\src\cka-lab
 #>
 
 #Requires -Version 7.0
-#Requires -RunAsAdministrator
 
 [CmdletBinding()]
 param()

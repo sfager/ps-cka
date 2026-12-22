@@ -10,7 +10,7 @@
 # DRAIN → UPGRADE → UNCORDON
 #
 # SETUP: Run this script ON a worker VM (worker1 or worker2) using:
-#   ssh vagrant@192.168.50.11   (worker1, password: vagrant)
+#   ssh vagrant@192.168.56.11   (worker1, password: vagrant)
 #   cd /tmp  # or your working directory
 #   bash m02-worker-upgrade.sh <target-version>
 #
@@ -45,7 +45,7 @@
 #   kubectl drain worker1 --ignore-daemonsets --delete-emptydir-data
 #
 #   [From the worker VM via standard SSH]
-#   ssh vagrant@192.168.50.11   (worker1, password: vagrant)
+#   ssh vagrant@192.168.56.11   (worker1, password: vagrant)
 #   ./m02-worker-upgrade.sh <target-version>
 #   Example: ./m02-worker-upgrade.sh 1.35.0
 #

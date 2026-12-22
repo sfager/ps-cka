@@ -13,9 +13,9 @@
 # second `verify` with NO reset in between must come back green, and the
 # script does real work to earn that (see clear_downstream).
 #
-# Substrate: Hyper-V Vagrant cluster (control1 + worker1 + worker2),
+# Substrate: VirtualBox Vagrant cluster (control1 + worker1 + worker2),
 #            Ubuntu 22.04, Kubernetes v1.35, containerd, Calico.
-#            ssh vagrant@192.168.50.10   (password: vagrant)
+#            ssh vagrant@192.168.56.10   (password: vagrant)
 #
 # NO jq ANYWHERE. jq is not installed on stock Ubuntu 22.04 and kubeadm
 # does not pull it in. Every JSON read here is `kubectl -o jsonpath`, and

@@ -109,15 +109,15 @@ Folder: [`m03-admission-controls/`](https://github.com/timothywarner-org/ps-cka/
 
 Folder: [`src/cka-lab/`](https://github.com/timothywarner-org/ps-cka/tree/main/src/cka-lab)
 
-Course 4 records against the **Hyper-V Vagrant path**, because signing certificates and reading kubelet-side failures wants a real machine:
+Course 4 records against the **VirtualBox Vagrant path**, because signing certificates and reading kubelet-side failures wants a real machine:
 
-- `control1` / `worker1` / `worker2` at **192.168.50.10 / .11 / .12**, Ubuntu 22.04, Kubernetes **v1.35**, containerd
+- `control1` / `worker1` / `worker2` at **192.168.56.10 / .11 / .12**, Ubuntu 22.04, Kubernetes **v1.35**, containerd
 - CNI: **Calico** via the Tigera operator (pinned v3.29.1), the course standard set back in Course 2 Module 3
 - Pod CIDR `192.168.0.0/16`, Service CIDR `10.96.0.0/12`
 - Admin context: **`cka-vagrant`**
 - `Initialize-C04M01Lab.ps1` boots, health-checks, stages the module folder onto the node, snapshots, and **fact-gates the deck against the live cluster** - it asks the cluster whether five sentences I say on camera are still true
 
-> **Not on Windows?** The Vagrantfile pattern is identical on **VirtualBox 7.x** for macOS and Linux. Same three VMs, same provisioning, same commands. I record on Hyper-V because that's my rig, not because the lab requires it.
+> **Not on Windows?** The Vagrantfile pattern is identical on **VirtualBox 7.x** for macOS and Linux. Same three VMs, same provisioning, same commands. I record on VirtualBox because that's my rig, not because the lab requires it.
 
 ---
 
@@ -134,7 +134,7 @@ cd ps-cka/src/cka-lab
 
 ```bash
 # 3. On the control plane node, build the course contexts once
-ssh vagrant@192.168.50.10          # password: vagrant
+ssh vagrant@192.168.56.10          # password: vagrant
 cd ~/course-04 && ./setup-contexts.sh
 
 # 4. Then walk a module

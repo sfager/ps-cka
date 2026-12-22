@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # =====================================================================
 # CKA Course 4 -- kubectl context setup (RUN ONCE before recording)
-# Substrate: Hyper-V Vagrant real-VM cluster (1 CP + 2 workers).
+# Substrate: VirtualBox Vagrant real-VM cluster (1 CP + 2 workers).
 # Run this ON control1, reached over standard SSH from any terminal:
-#     ssh vagrant@192.168.50.10   (password: vagrant)
+#     ssh vagrant@192.168.56.10   (password: vagrant)
 #
 # This course is about RBAC and credentials, so the demos use REAL
 # credentials, not just --as impersonation. When this finishes you have:

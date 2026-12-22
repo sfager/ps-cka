@@ -33,7 +33,7 @@
 #  WHERE IT RUNS
 #  -------------
 #  ON control1, over standard SSH from any terminal:
-#      ssh vagrant@192.168.50.10        (password: vagrant)
+#      ssh vagrant@192.168.56.10        (password: vagrant)
 #  Keep this file, demo-drive.sh, and the module's YAML manifests
 #  (deploy-runner.yaml, ghost-sa.yaml, no-automount.yaml) in the same
 #  directory -- SA_DIR is resolved from this script's own location.

@@ -1,10 +1,10 @@
 <#
 .SYNOPSIS
-    Report Hyper-V state and reachability for the CKA lab VMs, and optionally halt them.
+    Report VirtualBox state and reachability for the CKA lab VMs, and optionally halt them.
 
 .DESCRIPTION
-    Read-only status probe for the Vagrant + Hyper-V CKA lab. For each node
-    (control1, worker1, worker2) it reports the authoritative Hyper-V state
+    Read-only status probe for the Vagrant + VirtualBox CKA lab. For each node
+    (control1, worker1, worker2) it reports the authoritative VirtualBox state
     (Running / Off / Saved / Missing) plus a ping check, then -- if any VM is Running
     and you did not pass -Quiet -- offers to halt them gracefully via Stop-CkaLab.ps1.
     State and ping are printed as text, so meaning never depends on color alone.
@@ -21,13 +21,11 @@
 
 .NOTES
     Author: Tim Warner | CKA lab (control1, worker1, worker2)
-    Run as: Administrator PowerShell 7+, from C:\github\ps-cka\src\cka-lab
+    Run as: PowerShell 7+, from C:\github\ps-cka\src\cka-lab
     Pairs with: Start-CkaLab.ps1, Stop-CkaLab.ps1
 #>
 
 #Requires -Version 7.0
-#Requires -RunAsAdministrator
-
 [CmdletBinding()]
 param(
     [switch]$Quiet
@@ -40,26 +38,25 @@ Initialize-LabEncoding
 
 $Nodes = Get-CkaLabNodes
 
-Write-Step 'CKA lab -- Hyper-V VM status'
+Write-Step 'CKA lab -- VirtualBox VM status'
 
-# Hyper-V availability sanity check -------------------------------------------
-# Get-VM is missing if the Hyper-V module isn't installed. Catch that up front
-# instead of letting every per-VM lookup fail with the same opaque message.
-if (-not (Get-Command Get-VM -ErrorAction SilentlyContinue)) {
-    Write-ErrorMsg 'Hyper-V PowerShell module not available.'
-    Write-Info 'Install with: Enable-WindowsOptionalFeature -Online -FeatureName Microsoft-Hyper-V -All'
+if (-not (Get-Command VBoxManage -ErrorAction SilentlyContinue)) {
+    Write-ErrorMsg 'VBoxManage not available in PATH.'
+    Write-Info 'Install Oracle VirtualBox 7.x and ensure VBoxManage is on PATH.'
     exit 1
 }
 
 # Per-VM state + reachability -------------------------------------------------
-#   1. Hyper-V state is authoritative for Running/Off/Saved/Missing.
+#   1. VirtualBox state is authoritative for Running/Off/Saved/Missing.
 #   2. Ping proves networking is up (a Running VM can still be unreachable
-#      mid-boot or if the CKA-NAT switch is broken).
+#      mid-boot or if the CKA host-only network is broken).
 $results = foreach ($n in $Nodes) {
     $vmState = 'Missing'
     try {
-        $vm = Get-VM -Name $n.Name -ErrorAction Stop
-        $vmState = "$($vm.State)"
+        $status = (& vagrant status $n.Name 2>&1 | Out-String)
+        if ($status -match 'running') { $vmState = 'Running' }
+        elseif ($status -match 'poweroff|saved|aborted') { $vmState = 'Off' }
+        elseif ($status -match 'not created') { $vmState = 'Missing' }
     }
     catch {
         # stays 'Missing' -- handled in the summary
@@ -79,7 +76,7 @@ $results = foreach ($n in $Nodes) {
 }
 
 # Summary table (state + ping reported as text) -------------------------------
-Write-Host ("  {0,-10} {1,-16} {2,-10} {3}" -f 'NODE', 'IP', 'HYPER-V', 'PING')
+Write-Host ("  {0,-10} {1,-16} {2,-10} {3}" -f 'NODE', 'IP', 'VIRTUALBOX', 'PING')
 Write-Host ('  ' + ('-' * 50))
 foreach ($r in $results) {
     $pingText = if ($r.VmState -ne 'Running') { '-' } elseif ($r.Reachable) { 'OK' } else { 'NO' }
@@ -93,7 +90,7 @@ $missing = @($results | Where-Object { $_.VmState -eq 'Missing' })
 $off     = @($results | Where-Object { $_.VmState -eq 'Off' -or $_.VmState -eq 'Saved' })
 
 if ($missing.Count -eq $Nodes.Count) {
-    Write-Info 'No Hyper-V CKA VMs exist on this host.'
+    Write-Info 'No VirtualBox CKA VMs exist on this host.'
     Write-Info 'To create them:  vagrant up'
     exit 0
 }
@@ -113,7 +110,7 @@ Write-Success ("{0} VM(s) Running: {1}" -f $running.Count, (($running.Name) -joi
 $unreachable = @($running | Where-Object { -not $_.Reachable })
 if ($unreachable.Count -gt 0) {
     Write-Warn ("{0} Running VM(s) not pinging: {1}" -f $unreachable.Count, (($unreachable.Name) -join ', '))
-    Write-Info 'May still be booting, or the CKA-NAT switch / netplan needs a look.'
+    Write-Info 'May still be booting, or the host-only network / netplan needs a look.'
 }
 Write-Host ''
 

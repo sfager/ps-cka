@@ -26,4 +26,4 @@ Keep a cluster healthy over time: back up and restore etcd, run a live kubeadm v
 
 ### Course 3 lab drivers
 
-Course 3 records off the Hyper-V Vagrant lab using plain-English control scripts in [`src/cka-lab/`](../../src/cka-lab/) (`Start-CkaLab`, `Save-CkaSnapshot`, `Restore-CkaSnapshot`, and the on-rails `Invoke-M02Upgrade.ps1` / `Invoke-M03Lab.ps1` demo runners). See that folder's [README](../../src/cka-lab/README.md) for the full map.
+Course 3 records off the VirtualBox Vagrant lab using plain-English control scripts in [`src/cka-lab/`](../../src/cka-lab/) (`Start-CkaLab`, `Save-CkaSnapshot`, `Restore-CkaSnapshot`, and the on-rails `Invoke-M02Upgrade.ps1` / `Invoke-M03Lab.ps1` demo runners). See that folder's [README](../../src/cka-lab/README.md) for the full map.

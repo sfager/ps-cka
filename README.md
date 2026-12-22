@@ -77,28 +77,27 @@ pie title CKA v1.35 Exam Domains
 
 The lab environment lives in [`src/cka-lab/`](src/cka-lab/). It targets Kubernetes **v1.35** on a Windows 11 host.
 
-### Hyper-V VMs with kubeadm
+### VirtualBox VMs with kubeadm
 
-Best for: Course 2, anything that needs real systemd, a real package manager, or node-level break/fix drills. Three Ubuntu 22.04 VMs (`control1`, `worker1`, `worker2`) on a dedicated `CKA-NAT` switch (`192.168.50.0/24`). Vagrant brings them up with all kubeadm v1.35 prereqs installed -- you run `kubeadm init` yourself. Native Hyper-V checkpoints give you the practice loop.
+Best for: Course 2, anything that needs real systemd, a real package manager, or node-level break/fix drills. Three Ubuntu 22.04 VMs (`control1`, `worker1`, `worker2`) use a VirtualBox private host-only network (`192.168.56.0/24`). Vagrant brings them up with all kubeadm v1.35 prereqs installed -- you run `kubeadm init` yourself. VirtualBox snapshots give you the practice loop.
 
 ```powershell
 cd src/cka-lab
-vagrant up --provider=hyperv   # admin pwsh required
+vagrant up --provider=virtualbox
 .\Test-CkaLabReady.ps1         # confirm prereqs
 .\Save-CkaSnapshot.ps1         # save "pre-cluster" baseline
 vagrant ssh control1           # bootstrap the cluster yourself
 .\Restore-CkaSnapshot.ps1      # nuke it, go again
 ```
 
-Walkthrough -> [`src/cka-lab/TUTORIAL-HYPERV.md`](src/cka-lab/TUTORIAL-HYPERV.md)
+Walkthrough -> [`src/cka-lab/TUTORIAL-VIRTUALBOX.md`](src/cka-lab/TUTORIAL-VIRTUALBOX.md)
 
 ### Prerequisites
 
-- Windows 11 Pro/Enterprise (Hyper-V enabled) -- required for the exam-shaped path
+- VirtualBox 7.x
 - PowerShell 7+
-- Docker Desktop 4.x with WSL2 -- for the fast path
-- [kind](https://kind.sigs.k8s.io/) v0.25+, kubectl v1.35
-- Vagrant -- for the exam-shaped path
+- Vagrant 2.4+
+- kubectl v1.35
 
 ## Repository Structure
 

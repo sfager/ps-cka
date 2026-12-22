@@ -8,7 +8,7 @@
 # version to another using kubeadm. Designed for a single control plane node upgrade.
 #
 # SETUP: Run this script ON the control plane VM (control1) using:
-#   ssh vagrant@192.168.50.10   (password: vagrant)
+#   ssh vagrant@192.168.56.10   (password: vagrant)
 #   cd /tmp  # or your working directory
 #   bash m02-kubeadm-upgrade.sh <target-version>
 #
@@ -39,7 +39,7 @@
 #   - One version at a time (e.g., v1.34 → v1.35, not v1.34 → v1.36)
 #
 # USAGE:
-#   ssh vagrant@192.168.50.10   (control1, password: vagrant)
+#   ssh vagrant@192.168.56.10   (control1, password: vagrant)
 #   sudo ./m02-kubeadm-upgrade.sh <target-version>
 #   Example: sudo ./m02-kubeadm-upgrade.sh 1.35.0
 #
@@ -286,9 +286,9 @@ echo "  1. Verify workloads are still running: kubectl get pods -A"
 echo "  2. Check cluster events: kubectl get events -A --sort-by='.lastTimestamp'"
 echo "  3. Upgrade worker nodes one at a time (worker1, then worker2):"
 echo "     - kubectl drain worker1 --ignore-daemonsets --delete-emptydir-data"
-echo "     - ssh vagrant@192.168.50.11 (worker1), then sudo ./m02-worker-upgrade.sh <version>"
+echo "     - ssh vagrant@192.168.56.11 (worker1), then sudo ./m02-worker-upgrade.sh <version>"
 echo "     - kubectl uncordon worker1"
-echo "     - Repeat for worker2 at ssh vagrant@192.168.50.12"
+echo "     - Repeat for worker2 at ssh vagrant@192.168.56.12"
 echo ""
 echo "For worker node upgrades, use: m02-worker-upgrade.sh"
 echo ""

@@ -46,7 +46,7 @@
 
 .NOTES
     Author: Tim Warner | CKA lab (control1, worker1, worker2)
-    Run as: Administrator PowerShell 7+, from a window OTHER than your recording SSH
+    Run as: PowerShell 7+, from a window OTHER than your recording SSH
             session, in C:\github\ps-cka\src\cka-lab
     Pairs with: Invoke-M02Upgrade.ps1 (the upgrade this rescues mid-flight)
 #>

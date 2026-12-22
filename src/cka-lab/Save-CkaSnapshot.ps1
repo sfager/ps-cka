@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Create one atomic Hyper-V checkpoint across the whole CKA lab
+    Create one atomic VirtualBox snapshot across the whole CKA lab
     (control1, worker1, worker2) so the entire cluster rewinds together.
 
 .DESCRIPTION
@@ -44,14 +44,12 @@
 
 .NOTES
     Author: Tim Warner | CKA lab (control1, worker1, worker2)
-    Run as: Administrator PowerShell 7+, from C:\github\ps-cka\src\cka-lab
+    Run as: PowerShell 7+, from C:\github\ps-cka\src\cka-lab
     Pairs with: Restore-CkaSnapshot.ps1 (rewind), Get-CkaLabStatus.ps1 (inspect),
                 README.md (copy-paste cheat sheet)
 #>
 
 #Requires -Version 7.0
-#Requires -RunAsAdministrator
-
 [CmdletBinding(SupportsShouldProcess, ConfirmImpact = 'Medium')]
 param(
     [Parameter(Position = 0)]
@@ -68,14 +66,15 @@ Initialize-LabEncoding
 # so every wrapper agrees on control1 / worker1 / worker2.
 $VMs = Get-CkaLabVMs
 
-Write-Step "Creating Hyper-V checkpoint '$SnapshotName' across $($VMs.Count) VMs"
+Write-Step "Creating VirtualBox snapshot '$SnapshotName' across $($VMs.Count) VMs"
 
 # --- Pre-flight: confirm EVERY VM exists before checkpointing ANY of them ------
 # Atomic guard -- we would rather do nothing than half-snapshot the cluster.
 Write-Info 'Pre-flight: verifying all lab VMs exist...'
 $missing = @()
 foreach ($vm in $VMs) {
-    if (Get-VM -Name $vm -ErrorAction SilentlyContinue) {
+    $status = (& vagrant status $vm 2>&1 | Out-String)
+    if ($LASTEXITCODE -eq 0 -and $status -notmatch 'not created') {
         Write-Success "  $vm found"
     }
     else {
@@ -90,27 +89,15 @@ if ($missing.Count -gt 0) {
     exit 1
 }
 
-# --- All VMs present -- checkpoint each one -----------------------------------
-$failed = @()
-foreach ($vm in $VMs) {
-    # -WhatIf flows through ShouldProcess: it prints the intent and creates nothing.
-    if ($PSCmdlet.ShouldProcess($vm, "Create checkpoint '$SnapshotName'")) {
-        Write-Info "Checkpointing $vm..."
-        try {
-            Checkpoint-VM -Name $vm -SnapshotName $SnapshotName -Confirm:$false -ErrorAction Stop
-            Write-Success "  $vm checkpointed"
-        }
-        catch {
-            Write-ErrorMsg "  $vm FAILED: $($_.Exception.Message)"
-            $failed += $vm
-        }
+# --- All VMs present -- save one snapshot across the environment --------------
+if ($PSCmdlet.ShouldProcess('control1, worker1, worker2', "Create snapshot '$SnapshotName'")) {
+    Write-Info 'Saving snapshot through Vagrant...'
+    & vagrant snapshot save $SnapshotName
+    if ($LASTEXITCODE -ne 0) {
+        Write-ErrorMsg "Snapshot save FAILED (exit $LASTEXITCODE)"
+        exit 1
     }
-}
-
-# --- Summary ------------------------------------------------------------------
-if ($failed.Count -gt 0) {
-    Write-ErrorMsg "One or more checkpoints FAILED: $($failed -join ', ')"
-    exit 1
+    Write-Success "Snapshot '$SnapshotName' saved"
 }
 
 Write-Step "Done. Rewind the whole lab any time with:  .\Restore-CkaSnapshot.ps1 $SnapshotName"

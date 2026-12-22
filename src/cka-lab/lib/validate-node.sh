@@ -21,9 +21,9 @@ echo "=== Validating $NODE ==="
 # --- 1. Static IP ---
 echo "-- Network --"
 declare -A EXPECTED_IPS=(
-  ["control1"]="192.168.50.10"
-  ["worker1"]="192.168.50.11"
-  ["worker2"]="192.168.50.12"
+  ["control1"]="192.168.56.10"
+  ["worker1"]="192.168.56.11"
+  ["worker2"]="192.168.56.12"
 )
 EXPECTED="${EXPECTED_IPS[$NODE]:-unknown}"
 if ip addr | grep -q "$EXPECTED"; then

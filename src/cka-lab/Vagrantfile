@@ -1,5 +1,5 @@
 Vagrant.configure("2") do |config|
-  config.vm.box = "generic/ubuntu2204"
+  config.vm.box = "ubuntu-server-26.04"
   config.vm.box_check_update = false
 
   # --- Kubernetes version (override for the Module 2 upgrade lab) -----------
@@ -12,44 +12,33 @@ Vagrant.configure("2") do |config|
   K8S_MINOR       = ENV.fetch("CKA_K8S_MINOR", "1.35")
   K8S_PKG_VERSION = ENV.fetch("CKA_K8S_PKG_VERSION", "1.35.0-1.1")
 
-  # --- Create the CKA-NAT switch before first VM boots ---
-  config.trigger.before :up do |trigger|
-    trigger.info = "Ensuring CKA-NAT Hyper-V switch exists..."
-    trigger.run = {
-      privileged: "true",
-      powershell_elevated_interactive: "true",
-      path: "./create-nat-switch.ps1"
-    }
-  end
-
   # --- Node definitions: hostname => static IP ---
   NODES = {
-    "control1" => "192.168.50.10",
-    "worker1"  => "192.168.50.11",
-    "worker2"  => "192.168.50.12",
+    "control1" => "192.168.56.10",
+    "worker1"  => "192.168.56.11",
+    "worker2"  => "192.168.56.12",
   }
 
-  GATEWAY = "192.168.50.1"
+  GATEWAY = "192.168.56.1"
   DNS     = "8.8.8.8"
 
   NODES.each do |name, ip|
     config.vm.define name do |node|
       node.vm.hostname = name
 
-      # Hyper-V provider settings
-      node.vm.provider "hyperv" do |h|
-        h.memory = 2048
-        h.cpus = 2
-        h.vmname = name
-        h.enable_checkpoints = true
-        h.enable_automatic_checkpoints = false
+      # VirtualBox provider settings
+      node.vm.provider "virtualbox" do |vb|
+        vb.name = "cka-#{name}"
+        vb.memory = 2048
+        vb.cpus = 2
+        vb.gui = false
+        vb.customize ["modifyvm", :id, "--nictype1", "virtio"]
+        vb.customize ["modifyvm", :id, "--nictype2", "virtio"]
       end
 
-      # Use CKA-NAT switch instead of Default Switch.
-      # auto_config: false tells Vagrant NOT to write its own network config —
-      # netplan (below) becomes the sole authority for the interface, which
-      # avoids a race between Vagrant's DHCP attempt and our static IP.
-      node.vm.network "public_network", bridge: "CKA-NAT", auto_config: false
+      # Host-only network for the three-node lab. auto_config is false because
+      # netplan below is the sole authority for the static address.
+      node.vm.network "private_network", ip: ip, auto_config: false
 
       # --- Static IP via netplan ---
       node.vm.provision "shell", name: "static-ip", inline: <<-NETPLAN
@@ -57,15 +46,21 @@ Vagrant.configure("2") do |config|
 
         echo "[+] Configuring static IP #{ip} on $(hostname)..."
 
-        # Find the Hyper-V network interface:
-        #   - must be UP (avoids cloud-init stub interfaces that never came up)
-        #   - exclude loopback, docker, cni, veth, virbr, bridge, flannel, calico
-        #   - prefer eth0 (deterministic on Hyper-V boxes) if present and up
-        if ip -o link show up | awk -F': ' '{print $2}' | grep -qx eth0; then
-          IFACE=eth0
-        else
-          IFACE=$(ip -o link show up | \
-            awk -F': ' '$2 !~ /^(lo|docker|cni|veth|virbr|br-|flannel|cali)/ {print $2; exit}')
+        # Find the VirtualBox host-only interface:
+        # NIC 1 is NAT (default route interface); NIC 2 is the lab-only private
+        # network. The host-only NIC may start DOWN before netplan config, so
+        # detect from all links (not only UP links).
+        PRIMARY_IFACE=$(ip route show default 2>/dev/null | awk '{print $5; exit}')
+        IFACE=""
+        for candidate in enp0s8 eth1 ens19 ens18 ens16 ens8; do
+          if ip -o link show | awk -F': ' '{print $2}' | grep -qx "$candidate"; then
+            IFACE="$candidate"
+            break
+          fi
+        done
+        if [ -z "$IFACE" ]; then
+          IFACE=$(ip -o link show | awk -F': ' -v primary="$PRIMARY_IFACE" \
+            '$2 !~ /^(lo|docker|cni|veth|virbr|br-|flannel|cali)/ && $2 != primary {print $2; exit}')
         fi
 
         if [ -z "${IFACE:-}" ]; then
@@ -75,7 +70,7 @@ Vagrant.configure("2") do |config|
         fi
         echo "[+] Using interface: $IFACE"
 
-        cat <<YAML | tee /etc/netplan/01-cka-static.yaml
+        cat <<YAML | tee /etc/netplan/99-cka-static.yaml
 network:
   version: 2
   ethernets:
@@ -83,17 +78,12 @@ network:
       dhcp4: false
       addresses:
         - #{ip}/24
-      routes:
-        - to: default
-          via: #{GATEWAY}
       nameservers:
         addresses: [#{DNS}, 8.8.4.4]
 YAML
 
-        # Remove any DHCP config that conflicts
-        rm -f /etc/netplan/00-installer-config.yaml 2>/dev/null || true
-        rm -f /etc/netplan/50-cloud-init.yaml 2>/dev/null || true
-        rm -f /etc/netplan/50-vagrant.yaml 2>/dev/null || true
+        chmod 600 /etc/netplan/99-cka-static.yaml
+        chown root:root /etc/netplan/99-cka-static.yaml
 
         # Regenerate backend config, then prefer `netplan try` — it auto-reverts
         # if the new config kills connectivity (which would be unrecoverable
@@ -116,9 +106,9 @@ YAML
 
         # Remove any old CKA entries, then append fresh
         sed -i '/# CKA-LAB/d' /etc/hosts
-        echo "192.168.50.10 control1  # CKA-LAB" >> /etc/hosts
-        echo "192.168.50.11 worker1   # CKA-LAB" >> /etc/hosts
-        echo "192.168.50.12 worker2   # CKA-LAB" >> /etc/hosts
+        echo "192.168.56.10 control1  # CKA-LAB" >> /etc/hosts
+        echo "192.168.56.11 worker1   # CKA-LAB" >> /etc/hosts
+        echo "192.168.56.12 worker2   # CKA-LAB" >> /etc/hosts
 
         echo "[OK] /etc/hosts updated"
       HOSTS
@@ -348,9 +338,9 @@ BASHRC
       puts ""
       puts "  %-12s %-18s %s" % ["NODE", "IP", "SSH COMMAND"]
       puts "  " + "-" * 56
-      puts "  %-12s %-18s %s" % ["control1", "192.168.50.10", "ssh vagrant@192.168.50.10"]
-      puts "  %-12s %-18s %s" % ["worker1",  "192.168.50.11", "ssh vagrant@192.168.50.11"]
-      puts "  %-12s %-18s %s" % ["worker2",  "192.168.50.12", "ssh vagrant@192.168.50.12"]
+      puts "  %-12s %-18s %s" % ["control1", "192.168.56.10", "ssh vagrant@192.168.56.10"]
+      puts "  %-12s %-18s %s" % ["worker1",  "192.168.56.11", "ssh vagrant@192.168.56.11"]
+      puts "  %-12s %-18s %s" % ["worker2",  "192.168.56.12", "ssh vagrant@192.168.56.12"]
       puts ""
       puts "  Credentials: see README.md (not logged here)"
       puts "  Vagrant:   vagrant ssh <node>"

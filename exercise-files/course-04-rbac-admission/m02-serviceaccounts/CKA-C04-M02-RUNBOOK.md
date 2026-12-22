@@ -9,7 +9,7 @@ Read the italic setup line, run the command, look at the output, then read the *
 ## Before you roll
 
 ```bash
-ssh vagrant@192.168.50.10        # password: vagrant
+ssh vagrant@192.168.56.10        # password: vagrant
 cd ~/m02
 ./lab.sh reset                   # wait for READY FOR TAKE
 ```

@@ -7,7 +7,7 @@ JupyterLab notebooks for **on-camera recording** of the three Course 2 demo modu
 - **Kernel:** `.NET Interactive` PowerShell kernel (`.net-powershell`). Every code cell is real `pwsh` 7. `vagrant`, `.\Restore-CkaSnapshot.ps1`, `ssh control1 kubectl get nodes` all work natively.
 - **Host:** native Windows 11 pwsh 7 in Windows Terminal. No WSL2, no bash kernel.
 - **Source of truth:** `../exercise-files/course-02-kubeadm-cluster-install/mXX-*/c02-mXX-demo-runbook.md`. The parser at `tools/runbook_to_ipynb.py` walks the markdown and emits a notebook.
-- **Lab:** the existing `C:\github\ps-cka\src\cka-lab` Vagrant + Hyper-V environment. Unchanged.
+- **Lab:** the existing `C:\github\ps-cka\src\cka-lab` Vagrant + VirtualBox environment. Unchanged.
 
 ## One-time bootstrap (Windows pwsh 7)
 

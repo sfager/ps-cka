@@ -2,7 +2,7 @@
 
 **Target runtime:** ~9 min on camera, four demos
 **Environment:** Admin pwsh 7 → `vagrant ssh control1` → `cd ~/m02`
-**Lab:** Hyper-V + Vagrant, three-node kubeadm cluster (control1/worker1/worker2 on `192.168.50.10/.11/.12`), Ubuntu 22.04, Kubernetes v1.35, containerd, **Calico** via the Tigera operator (pod CIDR `192.168.0.0/16`)
+**Lab:** VirtualBox + Vagrant, three-node kubeadm cluster (control1/worker1/worker2 on `192.168.56.10/.11/.12`), Ubuntu 22.04, Kubernetes v1.35, containerd, **Calico** via the Tigera operator (pod CIDR `192.168.0.0/16`)
 **One script on the node:** `./lab.sh [reset|jwt|verify]` — no arg means reset + verify
 **One script on the host:** `src/cka-lab/Initialize-C04M02Lab.ps1` — boot, health-check, stage, gate, reset, checkpoint
 **Cleanup between takes:** `./lab.sh reset` — ~10 seconds, no VM restore
@@ -336,8 +336,8 @@ Deleting the `staging` namespace takes the ServiceAccount, Role, RoleBinding, an
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| `vagrant up` throws a Hyper-V error | Shell isn't elevated | Reopen pwsh 7 **as Administrator** |
-| `vEthernet (CKA-NAT)` not present / vagrant hangs on SSH | Host adapter disabled | `.\Repair-CkaNatSwitch.ps1`, or enable it in `ncpa.cpl` |
+| `vagrant up` throws a VirtualBox error | Shell isn't elevated | Reopen pwsh 7 **as Administrator** |
+| VirtualBox host-only adapter not present / vagrant hangs on SSH | Host adapter disabled | Enable the host-only adapter in VirtualBox host network settings |
 | A fact GATE fails | Cluster disagrees with the deck | **Do not record.** Re-ground the slide first. |
 | `./lab.sh jwt` says it can't read the token | Demo 2's Pod isn't running | `kubectl get pod -n staging`, re-apply `deploy-runner.yaml` |
 | `jwt` prints garbage or truncated JSON | base64url padding | Shouldn't happen — the decoder is residue-tested. Report it. |

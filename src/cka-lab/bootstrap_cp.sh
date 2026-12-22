@@ -26,7 +26,7 @@ set -euo pipefail
 CALICO_VERSION="v3.29.1"
 POD_CIDR="192.168.0.0/16"
 
-# Detect the node's IP on the default interface (DHCP from Hyper-V Default Switch)
+# Detect the node's IP on the default interface (VirtualBox NAT interface)
 CP_IP=$(hostname -I | awk '{print $1}')
 echo "Control plane IP detected: $CP_IP"
 echo "Workers will need this IP to join the cluster."

@@ -3,7 +3,7 @@
 **Runbook rev: 1.5**  (1.5: added the cold-open intro blurb + a one-line hook on the app title frame. 1.4: on-screen explications are full teaching sentences; Phase 0 auto-heals Calico after the restore so workloads never hang. 1.3: app strips the talk track - screen shows command + one-line explication + a `[N.M]` beat tag matching this runbook; commands cleaned up. 1.2: SAY/PRESS ENTER marking. 1.1: file-forward cat + per-phase clear)
 
 **Target runtime:** 14-16 min on camera
-**Environment:** Hyper-V Vagrant lab (`control1`, `worker1`, `worker2`), Ubuntu 22.04, 2 vCPU / 2 GB each
+**Environment:** VirtualBox Vagrant lab (`control1`, `worker1`, `worker2`), Ubuntu 22.04, 2 vCPU / 2 GB each
 **Lab starts at:** clean **v1.35** cluster (the state Module 2 left), **no Helm, no CRDs**
 **CKA domain:** Cluster Architecture, Installation & Configuration (25%) - "Use Helm and Kustomize to install cluster components" and "Understand CRDs, and install and configure operators" (both Feb 2025 additions)
 

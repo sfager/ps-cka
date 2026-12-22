@@ -2,14 +2,14 @@
 
 **Target runtime:** 12-14 min on camera
 **Environment:** Admin pwsh 7 on Windows 11 → `vagrant ssh control1` (Ubuntu 22.04)
-**Lab:** **Hyper-V + Vagrant** (NOT KIND) — `src/cka-lab` with control1, worker1, worker2 on `192.168.50.10/.11/.12`
+**Lab:** **VirtualBox + Vagrant** (NOT KIND) — `src/cka-lab` with control1, worker1, worker2 on `192.168.56.10/.11/.12`
 **Authoritative command source:** Deck slides 7 / 12 / 13 / 15 show the install commands; `src/cka-lab/Vagrantfile` already ran them at `vagrant up` time. The demo VERIFIES state, doesn't install.
 **Validator:** `src/cka-lab/Test-CkaLabReady.ps1` (run from the Windows host; SSHes all three VMs in sequence)
 **Cleanup between takes:** None — every check is read-only or idempotent. Snapshot to `m02-start` at the end and Module 2 starts from a known-good baseline.
 
 > **Verify-first, not install-first.** The Vagrantfile provisioner already ran the full slides-7/12/13/15 install sequence on all three nodes at `vagrant up`. So the on-camera demo isn't "type the install commands" — it's "inspect the host and prove every prereq is correct." This is the same skill the CKA exam tests: handed a node that someone else prepared, can you verify it before bootstrapping? Show the deck slides for the install commands, then prove the state on the live VM. **Mention this on camera** with a one-liner like: "The install ran when these VMs booted — that's slides 7, 12, 13, 15 — so on camera we'll verify, the same skill the exam tests on a prepared node."
 
-> **Lab path reminder:** This module uses the **Vagrant / Hyper-V** lab, not KIND. The Verb-Noun scripts at `src/cka-lab/` (`Start-CkaLab`, `Stop-CkaLab`, `Get-CkaLabStatus`, `Test-CkaLabReady`, `Save-CkaSnapshot`, `Restore-CkaSnapshot`, `Get-CkaConnectionInfo`) are the Vagrant entry points. The `kind-*.ps1` scripts are for Course 1 only. Don't mix them.
+> **Lab path reminder:** This module uses the **Vagrant / VirtualBox** lab, not KIND. The Verb-Noun scripts at `src/cka-lab/` (`Start-CkaLab`, `Stop-CkaLab`, `Get-CkaLabStatus`, `Test-CkaLabReady`, `Save-CkaSnapshot`, `Restore-CkaSnapshot`, `Get-CkaConnectionInfo`) are the Vagrant entry points. The `kind-*.ps1` scripts are for Course 1 only. Don't mix them.
 
 > **Course 2 design principle:** This runbook has NO `Start-TutorialMXX` wrapper. Course 1 wraps kubectl drills in PowerShell tutorials because the value of those modules is *speed of reps*. Course 2's value is *unwrapped exposure to the real Linux shell* — typing every command yourself is the entire pedagogical bet.
 
@@ -40,7 +40,7 @@
 cd C:\github\ps-cka\src\cka-lab
 ```
 
-### Step 1 — Confirm VM state (Vagrant/Hyper-V status probe)
+### Step 1 — Confirm VM state (Vagrant/VirtualBox status probe)
 
 ```powershell
 .\Get-CkaLabStatus.ps1
@@ -61,7 +61,7 @@ This wraps `vagrant up --no-provision` — fast, no provisioner re-run.
 ### Step 2b — Cold rebuild (ONLY if Step 1 said "no VMs found")
 
 ```powershell
-vagrant up --provider=hyperv
+vagrant up --provider=virtualbox
 ```
 
 ~10-15 min cold, ~5 min on box cache. Provisioner runs the full prereq sequence.
@@ -460,7 +460,7 @@ Expected: `C:\github\ps-cka\src\cka-lab`. If not, `cd` there.
 
 **Snapshot narration (verbatim):**
 
-> "Atomic Hyper-V checkpoint across all three VMs, named `m02-start`. **Atomic** means all three or none — if even one VM doesn't exist or already has that checkpoint, the script aborts before touching any of them. A partial snapshot is worse than no snapshot. Now Module 2 starts from a known-good baseline: every prereq verified, every node ready, zero cluster state. **One `Restore-CkaSnapshot.ps1 m02-start` away from a clean dress rehearsal of `kubeadm init`.**"
+> "Atomic VirtualBox checkpoint across all three VMs, named `m02-start`. **Atomic** means all three or none — if even one VM doesn't exist or already has that checkpoint, the script aborts before touching any of them. A partial snapshot is worse than no snapshot. Now Module 2 starts from a known-good baseline: every prereq verified, every node ready, zero cluster state. **One `Restore-CkaSnapshot.ps1 m02-start` away from a clean dress rehearsal of `kubeadm init`.**"
 
 ### Slide 19 — Globomantics checkout (~30 sec)
 
@@ -503,7 +503,7 @@ Every command in this module is idempotent. A failed take doesn't require a tear
 
 ```powershell
 vagrant destroy -f
-vagrant up --provider=hyperv
+vagrant up --provider=virtualbox
 ```
 
 ~10-15 min full rebuild. Use only when restore can't recover (e.g. checkpoint corrupted).
@@ -522,7 +522,7 @@ vagrant up --provider=hyperv
 | Symptom | Likely cause | Fix |
 |---|---|---|
 | `vagrant ssh control1` hangs at the prompt | VM is `Saved`, not `Running` | `.\Start-CkaLab.ps1` from admin pwsh first |
-| `Get-CkaLabStatus.ps1` shows no VMs at all | Day 1 of recording, or post-`vagrant destroy` | `vagrant up --provider=hyperv` (~10-15 min cold, ~5 min on box cache) |
+| `Get-CkaLabStatus.ps1` shows no VMs at all | Day 1 of recording, or post-`vagrant destroy` | `vagrant up --provider=virtualbox` (~10-15 min cold, ~5 min on box cache) |
 | `sudo: command not found` for any tool | Provisioner didn't complete on this VM | `vagrant provision control1` re-runs the installer idempotently |
 | `crictl info` errors with `permission denied` on the socket | You're running as `vagrant`, not `root` — skipped `sudo -i` from the click path | `sudo -i` then re-run. The containerd socket is `0660 root:root` by design |
 | `dpkg -l ... \| grep ^ii` returns empty but packages ARE installed | Packages are **held** (`hi` prefix), not plain installed (`ii`) | Use `grep ^hi` (or `grep -E '^[ih]i'`) — see Step 4.1's status-prefix table |
@@ -531,8 +531,8 @@ vagrant up --provider=hyperv
 | `Test-CkaLabReady.ps1` shows a single FAIL on one node | Drift on that VM | `vagrant ssh <node>` → re-run the relevant Demo 1-4 block on that node only |
 | Apt repo errors (`pkgs.k8s.io` 403/404) | Network or VPN interfering with HTTPS to k8s.io | Check VPN, then `sudo apt-get update` — if fixed, re-run from Demo 4 |
 | `(activating)` kubelet from Demo 4 becomes `inactive (dead)` | systemd gave up after restart budget | `sudo systemctl reset-failed kubelet && sudo systemctl start kubelet` — still crashloops, still healthy |
-| "Subnet 192.168.50.0/24 already routed via interface ..." | Another Vagrant env, Docker bridge, WSL2 distro, or VPN owns the subnet | Free the subnet or edit `$Subnet`/`$GatewayIP` in `create-nat-switch.ps1` |
-| "Host key verification failed" on SSH | Fresh VMs got new keys; `~/.ssh/known_hosts` has stale fingerprints | `ssh-keygen -R 192.168.50.10` + `.11` + `.12` |
+| "Subnet 192.168.56.0/24 already routed via interface ..." | Another Vagrant env, Docker bridge, WSL2 distro, or VPN owns the subnet | Free the subnet or edit `$Subnet`/`$GatewayIP` in `the Vagrant private_network configuration` |
+| "Host key verification failed" on SSH | Fresh VMs got new keys; `~/.ssh/known_hosts` has stale fingerprints | `ssh-keygen -R 192.168.56.10` + `.11` + `.12` |
 
 ---
 
@@ -542,7 +542,7 @@ vagrant up --provider=hyperv
 - **Validator:** `src/cka-lab/Test-CkaLabReady.ps1` (PowerShell wrapper) → `src/cka-lab/lib/validate-node.sh` (the 9 bash checks). Edit the bash if you want to add a check; the wrapper picks it up automatically.
 - **VM provisioner** (off-camera, ran once at `vagrant up`): `src/cka-lab/Vagrantfile` — same commands as the demo, baked into a shell provisioner. **That's why every command in the demo is idempotent.**
 - **Snapshot helpers:** `src/cka-lab/Save-CkaSnapshot.ps1` and `src/cka-lab/Restore-CkaSnapshot.ps1` — atomic, all-or-nothing across the three VMs.
-- **Vagrant lab walkthrough (deeper context):** `src/cka-lab/TUTORIAL-HYPERV.md`.
+- **Vagrant lab walkthrough (deeper context):** `src/cka-lab/TUTORIAL-VIRTUALBOX.md`.
 
 ---
 
@@ -553,7 +553,7 @@ vagrant up --provider=hyperv
 ```mermaid
 flowchart TD
     A["<b>.\\Start-CkaLab.ps1</b><br/>admin pwsh required<br/>(#Requires -RunAsAdministrator)"] --> B["vagrant up --no-provision"]
-    B --> C{"VMs already<br/>exist in Hyper-V?"}
+    B --> C{"VMs already<br/>exist in VirtualBox?"}
     C -->|Yes, all 3| D["Boot existing VMs<br/>(warm boot, ~30 sec)"]
     C -->|No / partial| E["Vagrant falls through<br/>to FULL provision<br/>(~10-15 min)"]
     D --> F[".\\Get-CkaConnectionInfo.ps1"]
@@ -575,10 +575,10 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    A["<b>vagrant up --provider=hyperv</b>"] --> B["Trigger: BEFORE up<br/>create-nat-switch.ps1<br/>(CKA-NAT switch, 192.168.50.0/24)"]
+    A["<b>vagrant up --provider=virtualbox</b>"] --> B["Trigger: BEFORE up<br/>the Vagrant private_network configuration<br/>(VirtualBox host-only network, 192.168.56.0/24)"]
     B --> C["Import generic/ubuntu2204 box<br/>(~1.5 GB download first time only)"]
     C --> D["Boot 3 VMs in sequence:<br/>control1 → worker1 → worker2"]
-    D --> E["Per VM: provisioner #1<br/>static-ip<br/>(netplan: 192.168.50.10/11/12)"]
+    D --> E["Per VM: provisioner #1<br/>static-ip<br/>(netplan: 192.168.56.10/11/12)"]
     E --> F["Per VM: provisioner #2<br/>hosts-file<br/>(/etc/hosts entries)"]
     F --> G["Per VM: provisioner #3<br/><b>cka-prereqs</b> (the big one)<br/>9 named steps, all logged to<br/>/var/log/cka-provision.log"]
     G --> H["Trigger: AFTER up<br/>Print connection summary"]
